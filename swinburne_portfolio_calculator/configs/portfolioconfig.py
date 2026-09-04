@@ -1,0 +1,167 @@
+"""
+Provides the PortfolioConfig class. A Pydantic model that can parse and validate a PortfolioConfig TOML file and store the information for later use
+"""
+# Import System Libraries
+import logging
+from typing import Self
+import pathlib
+import tomllib
+from collections import defaultdict
+from pydantic import BaseModel, ConfigDict, ValidationError, model_validator, validate_call
+from pydantic_core import PydanticCustomError, InitErrorDetails
+
+# Import swinburne_portfolio_calculator.configs sub-module classes
+from .pydantictypes import ValidGrade
+from . import Unit, Canvas, Grading, FreeSpin, AssessmentRubric
+
+logger = logging.getLogger(__name__)
+"""Logger for all functions in this module"""
+
+
+class PortfolioConfig(BaseModel):
+    """
+    Validate a Portfolio configuration TOML file
+
+    The TOML file contains multiple sections, each parsed and validated by its own Pydantic Model
+
+    Post validation is used to:
+     - Calculate bonus thresholds from the assessments and update the Grading sub-model
+     - Log parsed information
+
+    A class method is provided to directly load the model from a TOML file on disk
+    """
+    model_config = ConfigDict(extra="forbid")
+    """Define model to validate such that no extra field names are allowed"""
+
+    unit: Unit
+    """Unit Information for this Portfolio"""
+    canvas: Canvas
+    """Canvas Information tied to this Unit"""
+    grading: Grading
+    """Grading Information for the Portfolio"""
+    freespin: FreeSpin
+    """FreeSpin Information for the Portfolio"""
+    grade_labels: dict[ValidGrade, str]
+    """Possibly delete this in some future version"""
+    assessments: dict[str, AssessmentRubric]
+    """Dictionary mapping assessment names in Canvas to the AssessmentRubric model containing rubric information for that assessment"""
+
+    # ── Model Validators ──────────────────────────────────────────────────────
+    @model_validator(mode='after')
+    def _calculate_bonus(self) -> PortfolioConfig:
+        """
+        Calculate non-specified bonus marks numbers from the configured assessments and update the ``self.grading`` (Grading model) instance with the calculated
+        values
+
+        ``grading.bonus_thresholds`` specifies the number of bonus points equivalent of next grade level and can be calculated from bonus points of all assessments
+
+        :return: The validated and updated PortfolioConfig instance
+        """
+        # As validator modifies nested models, it may be re-run. Return immediately to save re-calculations
+        if self.grading.bonus_thresholds: return self
+
+        # Calculate threshold points values that a student would actually get to advance to the next grade
+        logger.debug('Calculating Portfolio bonus thresholds')
+
+        # thresholds is a dictionary that maps a base grade to a list of tuples. Each tuple contains an assessment contributing to bonus points to the threshold
+        thresholds: defaultdict[int, list[tuple[str, int]]] = defaultdict(list)
+
+        for assessment in self.assessments.values():
+            # For each assessment
+            for base in range(1, len(self.grading.grade_bands) - 1):
+                # For each grade eligibility level EXCEPT the highest (there is no mark above the highest that a threshold and/or scaling is relevant for
+                if len(assessment.base_eligibility) > 2:
+                    # This is a graded task, there may be bonus points for a credit at points[base][base + 1]
+                    if assessment.bonus_points.get(base, ()).get(base + 1, 0):
+                        thresholds[base].append((assessment.display_name, assessment.bonus_points.get(base, ()).get(base + 1, 0)))
+                if assessment.base_eligibility.get(0) == base and len(assessment.base_eligibility) == 2:
+                    # This is a binary task (pass/fail) at level being checked so bonus points at points[base][1]
+                    if assessment.bonus_points.get(base, ()).get(1, 0):
+                        thresholds[base].append((assessment.display_name, assessment.bonus_points.get(base, ()).get(1, 0)))
+
+        # Sum the contributing bonus points and update self.grading
+        self.grading.bonus_thresholds = {base: sum(v for _, v in points) for base, points in thresholds.items()}
+
+        for base, points in thresholds.items():
+            logger.debug(f'  {self.grading.grade_labels[base]} Portfolio - {self.grading.bonus_thresholds[base]} bonus points from: {', '.join([f'{name}({val} point{'s' if val > 1 else ''})' for name, val in points])}')
+
+        return self
+
+    @model_validator(mode='after')
+    def _validate_assessment_freespin(self) -> PortfolioConfig:
+        """
+        Validate that the optional ``freespin_eligible`` field in each AssessmentRubric is correctly provided
+         - **REQUIRED** if ``self.freespin.enabled`` is True
+         - **INVALID** if ``self.freespin.enabled`` is False
+
+        :return: The validated and updated PortfolioConfig instance
+        """
+        logger.debug(f"Validating freespin for {self.unit.code}({self.unit.name})")
+        # List of Pydantic errors to populate and raise
+        errors: list[InitErrorDetails] = []
+
+        if self.freespin.enabled:
+            logger.debug('Portfolio has FreeSpin enabled, checking all assessments specify "freespin_eligible"')
+        else:
+            logger.debug('Portfolio has FreeSpin disabled, checking all assessments DO NOT specify "freespin_eligible"')
+        logger.debug(f'  "freespin_eligible" values: {', '.join([f'{a.display_name}({a.freespin_eligible})' for a in self.assessments.values()])}')
+
+        for index, assessment in self.assessments.items():
+            if self.freespin.enabled and assessment.freespin_eligible is None:
+                errors.append({'type': PydanticCustomError('missing', 'Field is required when freespin has been enabled for the Portfolio'),
+                               'loc': ('assessments', index, 'freespin_eligible',),
+                               'input': assessment.freespin_eligible
+                               })
+
+            if not self.freespin.enabled and assessment.freespin_eligible is not None:
+                errors.append({'type': PydanticCustomError('invalid_value', 'Field is invalid when freespin has not been enabled for the Portfolio'),
+                               'loc': ('assessments', index, 'freespin_eligible',),
+                               'input': assessment.freespin_eligible
+                               })
+
+        if errors: raise ValidationError.from_exception_data(self.__class__.__name__, errors)
+
+        return self
+
+    @model_validator(mode='after')
+    def _logger(self) -> PortfolioConfig:
+        """Does not perform any validation, logs the validated information"""
+        logger.info(f'Portfolio Configuration for {self.unit.code}({self.unit.name})')
+        logger.info(f'  Canvas({self.canvas})')
+        logger.info(f'  Grading({self.grading})')
+        logger.info(f'  FreeSpin({self.freespin})')
+        logger.info('  Assessments()')
+        [logging.info(f'    {index}: {assessment}') for index, assessment in self.assessments.items()]
+        return self
+
+    # ── Construct from file ───────────────────────────────────────────────────
+    @classmethod
+    @validate_call
+    def from_file(cls, path: pathlib.Path) -> Self:
+        """
+        Directly construct a PortfolioConfig from a TOML file
+
+        :param path: Path to the portfolio configuration file to load and validate
+
+        :return: A PortfolioConfig instance of the parsed and validated TOML file
+        """
+        try:
+            with open(path, "rb") as fh:
+                raw = tomllib.load(fh)
+                return PortfolioConfig.model_validate(raw)
+
+        except ValidationError as e:
+            logger.error(f'Parsing {path}: {e.error_count()} validation error{'s' if e.error_count() > 1 else ''}')
+
+            for i, error in enumerate(e.errors(), start=1):
+                section = f'{'.'.join(x for x in error['loc'] if not (isinstance(x, str) and x.startswith('function-')))}'
+                logger.error(f' {i}) Section \\[{section}]:')
+                logger.error(f'      TOML data: {error['input']}')
+                logger.error(f'      Error message: {error['msg']}')
+
+            # Re-raise exception to cause program to fail
+            raise
+        except FileNotFoundError as e:
+            logger.error(e)
+            # Re-raise exception to cause program to fail
+            raise
