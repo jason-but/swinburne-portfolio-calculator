@@ -3,6 +3,8 @@ The configs submodule provides Pydantic Models to parse and validate the Portfol
 
 The TOML file provides information about the Canvas properties, and the Portfolio rubric to allow the Calculator to calculate student results
 """
+from .pydantictypes import ValidGrade
+
 from .unit import Unit
 
 from .canvas import Canvas
@@ -15,4 +17,4 @@ from .assessmentrubric import AssessmentRubric
 
 from .portfolioconfig import PortfolioConfig
 
-__all__ = ["Unit", "Canvas", "Grading", "FreeSpin", "AssessmentRubric", "PortfolioConfig"]
+__all__ = ["ValidGrade", "Unit", "Canvas", "Grading", "FreeSpin", "AssessmentRubric", "PortfolioConfig"]
