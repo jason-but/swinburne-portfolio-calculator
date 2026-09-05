@@ -7,7 +7,7 @@ from typing import Self
 import pathlib
 import tomllib
 from collections import defaultdict
-from pydantic import BaseModel, ConfigDict, ValidationError, model_validator, validate_call
+from pydantic import BaseModel, ConfigDict, ValidationError, PrivateAttr, model_validator, validate_call
 from pydantic_core import PydanticCustomError, InitErrorDetails
 
 # Import swinburne_portfolio_calculator.configs sub-module classes
@@ -30,7 +30,7 @@ class PortfolioConfig(BaseModel):
 
     A class method is provided to directly load the model from a TOML file on disk
     """
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", revalidate_instances="never")
     """Define model to validate such that no extra field names are allowed"""
 
     unit: Unit
@@ -46,6 +46,9 @@ class PortfolioConfig(BaseModel):
     assessments: dict[str, AssessmentRubric]
     """Dictionary mapping assessment names in Canvas to the AssessmentRubric model containing rubric information for that assessment"""
 
+    _validated: bool = PrivateAttr(False)
+    """Private internal variable to define if validation has already occurred - PortfolioConfig instances are copied so this can be used to avoid re-validation"""
+
     # ── Model Validators ──────────────────────────────────────────────────────
     @model_validator(mode='after')
     def _calculate_bonus(self) -> PortfolioConfig:
@@ -57,8 +60,8 @@ class PortfolioConfig(BaseModel):
 
         :return: The validated and updated PortfolioConfig instance
         """
-        # As validator modifies nested models, it may be re-run. Return immediately to save re-calculations
-        if self.grading.bonus_thresholds: return self
+        # As Model instanced are copied around, the validator may be re-run. Return immediately to save re-calculations and any repeat logging
+        if self._validated: return self
 
         # Calculate threshold points values that a student would actually get to advance to the next grade
         logger.debug('Calculating Portfolio bonus thresholds')
@@ -96,6 +99,9 @@ class PortfolioConfig(BaseModel):
 
         :return: The validated and updated PortfolioConfig instance
         """
+        # As Model instanced are copied around, the validator may be re-run. Return immediately to save re-calculations and any repeat logging
+        if self._validated: return self
+
         logger.debug(f"Validating freespin for {self.unit.code}({self.unit.name})")
         # List of Pydantic errors to populate and raise
         errors: list[InitErrorDetails] = []
@@ -126,12 +132,18 @@ class PortfolioConfig(BaseModel):
     @model_validator(mode='after')
     def _logger(self) -> PortfolioConfig:
         """Does not perform any validation, logs the validated information"""
+        # As Model instanced are copied around, the validator may be re-run. Return immediately to save re-calculations and any repeat logging
+        if self._validated: return self
+
         logger.info(f'Portfolio Configuration for {self.unit.code}({self.unit.name})')
         logger.info(f'  Canvas({self.canvas})')
         logger.info(f'  Grading({self.grading})')
         logger.info(f'  FreeSpin({self.freespin})')
         logger.info('  Assessments()')
         [logging.info(f'    {index}: {assessment}') for index, assessment in self.assessments.items()]
+
+        self._validated = True
+
         return self
 
     # ── Construct from file ───────────────────────────────────────────────────
@@ -141,7 +153,7 @@ class PortfolioConfig(BaseModel):
         """
         Directly construct a PortfolioConfig from a TOML file
 
-        :param path: Path to the portfolio configuration file to load and validate
+        :param path: Path to the calculator configuration file to load and validate
 
         :return: A PortfolioConfig instance of the parsed and validated TOML file
         """
