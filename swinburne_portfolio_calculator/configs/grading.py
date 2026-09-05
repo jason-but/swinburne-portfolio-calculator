@@ -27,7 +27,9 @@ class Grading(BaseModel):
     """List of integers mapping grade bands to Portfolio Base Mark values (eg grade_bands[1] -> Base Mark for Pass Portfolio)"""
     grade_jumps: dict[ValidGrade, PositiveInt] = Field(default_factory=dict)
     """Dictionary mapping each grade band to the number of marks to the next band - calculated in model_validator method"""
-    grade_labels: list[str]
+    portfolio_grade_labels: list[str]
+    """List of strings mapping grade bands to a string label (eg grade_bands[2] -> Label for Credit Portfolio = "C")"""
+    assessment_grade_labels: list[str]
     """List of strings mapping grade bands to a string label (eg grade_bands[2] -> Label for Credit Portfolio = "C")"""
     fail_mark_bands: list[NonNegativeInt]
     """Allowed Portfolio Base Marks for a Failed Portfolio. A raw failing mark is calculated, then the final grade is set to the highest band less than or equal to the calculated grade"""
@@ -43,7 +45,7 @@ class Grading(BaseModel):
     def _check_list_len_equal(self) -> Grading:
         """Validate that the provided grade_bands and grade_labels lists are of equal length"""
         logger.debug(f'Validating "grade_bands" and "grade_labels" lists have equal length')
-        if len(self.grade_bands) != len(self.grade_labels): raise ValueError("Grade bands and labels lists must have the same length")
+        if len(self.grade_bands) != len(self.portfolio_grade_labels): raise ValueError("Grade bands and labels lists must have the same length")
 
         return self
 

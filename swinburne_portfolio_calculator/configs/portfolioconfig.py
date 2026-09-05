@@ -41,8 +41,6 @@ class PortfolioConfig(BaseModel):
     """Grading Information for the Portfolio"""
     freespin: FreeSpin
     """FreeSpin Information for the Portfolio"""
-    grade_labels: dict[ValidGrade, str]
-    """Possibly delete this in some future version"""
     assessments: dict[str, AssessmentRubric]
     """Dictionary mapping assessment names in Canvas to the AssessmentRubric model containing rubric information for that assessment"""
 
@@ -86,7 +84,7 @@ class PortfolioConfig(BaseModel):
         self.grading.bonus_thresholds = {base: sum(v for _, v in points) for base, points in thresholds.items()}
 
         for base, points in thresholds.items():
-            logger.debug(f'  {self.grading.grade_labels[base]} Portfolio - {self.grading.bonus_thresholds[base]} bonus points from: {', '.join([f'{name}({val} point{'s' if val > 1 else ''})' for name, val in points])}')
+            logger.debug(f'  {self.grading.portfolio_grade_labels[base]} Portfolio - {self.grading.bonus_thresholds[base]} bonus points from: {', '.join([f'{name}({val} point{'s' if val > 1 else ''})' for name, val in points])}')
 
         return self
 
