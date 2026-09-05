@@ -3,14 +3,12 @@ Provides the Grading class. A Pydantic model that can parse and validate the [gr
 """
 # Import System Libraries
 import logging
+from typing import ClassVar
 from itertools import pairwise
-from pydantic import BaseModel, Field, NonNegativeInt, PositiveInt, ConfigDict, model_validator
+from pydantic import BaseModel, Field, NonNegativeInt, PositiveInt, ConfigDict, PrivateAttr, model_validator
 
 # Import swinburne_portfolio_calculator.configs sub-module classes
 from .pydantictypes import ValidGrade
-
-logger = logging.getLogger(__name__)
-"""Logger for all functions in this module"""
 
 
 class Grading(BaseModel):
@@ -40,11 +38,15 @@ class Grading(BaseModel):
     bonus_thresholds: dict[ValidGrade, NonNegativeInt] = Field(default_factory=dict)
     """Dictionary mapping base eligibility grade to the number of points to exceed to earn ``grade_jumps`` bonus marks - calculated from assessment information in model_validator method of outer Pydantic model"""
 
+    # Class Logger
+    _log: ClassVar[logging.Logger] = logging.getLogger(f'{__name__.rsplit('.', maxsplit=1)[0]}.{__qualname__}')
+    """Private field containing the Class logger"""
+
     # ── Model Validators ──────────────────────────────────────────────────────
     @model_validator(mode='after')
     def _check_list_len_equal(self) -> Grading:
         """Validate that the provided grade_bands and grade_labels lists are of equal length"""
-        logger.debug(f'Validating "grade_bands" and "grade_labels" lists have equal length')
+        self._log.debug(f'Validating "grade_bands" and "grade_labels" lists have equal length')
         if len(self.grade_bands) != len(self.portfolio_grade_labels): raise ValueError("Grade bands and labels lists must have the same length")
 
         return self
@@ -53,6 +55,6 @@ class Grading(BaseModel):
     def _calculate_grade_jumps(self) -> Grading:
         """Calculate the grade_jumps field as a dictionary mapping each grade band to the difference between the grade mark at that band and the next band"""
         self.grade_jumps = {base: b - a for base, (a, b) in enumerate(pairwise(self.grade_bands))}
-        logger.debug(f'Calculated "grade_jumps" field as {self.grade_jumps}')
+        self._log.debug(f'Calculated "grade_jumps" field as {self.grade_jumps}')
 
         return self

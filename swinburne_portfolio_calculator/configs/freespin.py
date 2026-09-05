@@ -3,12 +3,9 @@ Provides the Freespin class. A Pydantic model that can parse and validate the [f
 """
 # Import System Libraries
 import logging
-from typing import Optional
-from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
+from typing import Optional, ClassVar
+from pydantic import BaseModel, ConfigDict, PrivateAttr, ValidationError, model_validator
 from pydantic_core import InitErrorDetails, PydanticCustomError
-
-logger = logging.getLogger(__name__)
-"""Logger for all functions in this module"""
 
 
 class FreeSpin(BaseModel):
@@ -30,6 +27,10 @@ class FreeSpin(BaseModel):
     display_name: Optional[str] = None
     """Display name containing whether or not a student has used their freespin - **REQUIRED** if ``freespin`` is true, **INVALID** if ``freespin`` is false"""
 
+    # Class Logger
+    _log: ClassVar[logging.Logger] = logging.getLogger(f'{__name__.rsplit('.', maxsplit=1)[0]}.{__qualname__}')
+    """Private field containing the Class logger"""
+
     # ── Model Validators ──────────────────────────────────────────────────────
     @model_validator(mode='after')
     def _check_conditional_fields(self) -> FreeSpin:
@@ -38,13 +39,13 @@ class FreeSpin(BaseModel):
         errors: list[InitErrorDetails] = []
 
         if self.enabled:
-            logger.debug('Freespin is enabled - Validating freespin assessment details are present')
+            self._log.debug('Freespin is enabled - Validating freespin assessment details are present')
             if self.canvas_name is None:
                 errors.append({'type': PydanticCustomError('missing', 'Field is required when enabled is True'), 'loc': ('canvas_name',), 'input': self.canvas_name})
             if self.display_name is None:
                 errors.append({'type': PydanticCustomError('missing', 'Field is required when enabled is True'), 'loc': ('display_name',), 'input': self.display_name})
         else:
-            logger.debug('Freespin is not enabled - Validating freespin assessment details are not present')
+            self._log.debug('Freespin is not enabled - Validating freespin assessment details are not present')
             if self.canvas_name is not None:
                 errors.append({'type': PydanticCustomError('invalid_value', 'Field is invalid when enabled is False'), 'loc': ('canvas_name',), 'input': self.canvas_name})
             if self.display_name is not None:

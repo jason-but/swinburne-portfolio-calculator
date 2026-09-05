@@ -1,14 +1,15 @@
 """
-Provides the AssessmentRubric class. A Pydantic model that can parse an assessment portion of the PortfolioConfig TOML file and store the rubric for later use
+Provides the StudentResult class. A Pydantic model that manages and provides data on a student result for the Portfolio
 """
 # Import System Libraries
 import logging
+from typing import ClassVar
 import math
 import bisect
-from pydantic import BaseModel, Field, computed_field, PrivateAttr, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
-# Import swinburne_portfolio_calculator.calculator sub-module classes
-from swinburne_portfolio_calculator.configs import ValidGrade, FreeSpin, Grading
+# Import required swinburne_portfolio_calculator classes
+from swinburne_portfolio_calculator import ValidGrade, FreeSpin, Grading
 from . import MarkType, AssessmentResult
 
 
@@ -39,17 +40,13 @@ class StudentResult(BaseModel):
     summary: dict[MarkType, str] = Field(default_factory=dict)
     """Dictionary containing a summary list of student results"""
     reason: dict[MarkType, str] = Field(default_factory=dict)
-    """Dictionary containing a list of all assessments that have resulted in the Porfolio Base Grade being capped for all three ``MarkType`` values"""
+    """Dictionary containing a list of all assessments that have resulted in the Portfolio Base Grade being capped for all three ``MarkType`` values"""
 
-    # Class Internal member variables
-    _log: logging.Logger = PrivateAttr()
+    # Class Logger
+    _log: ClassVar[logging.Logger] = logging.getLogger(f'{__name__.rsplit('.', maxsplit=1)[0]}.{__qualname__}')
+    """Private field containing the Class logger"""
 
-    def model_post_init(self, __context) -> None:
-        """
-
-        """
-        self._log = logging.getLogger(f'{__name__.rsplit('.', maxsplit=1)[0]}.{self.__class__.__name__}')
-
+    # ── Private Methods ───────────────────────────────────────────────────────
     def _calc_base_grade_band(self, mark_type: MarkType) -> ValidGrade:
         """
         Calculates the base grade band for a given mark type
@@ -68,7 +65,7 @@ class StudentResult(BaseModel):
 
         if self.freespin_config.enabled and not self.freespin_used and result > 0:
             # Free Spin only applies IF 1) Portfolio supports it; 2) Student has not used it; and 3) Student has passed
-            self._log.debug(f'  Passed Portfolio (with grade {self.grading.grade_labels[result]} - {result}) without using their Free Spin')
+            self._log.debug(f'  Passed Portfolio (with grade {self.grading.portfolio_grade_labels[result]} - {result}) without using their Free Spin')
 
             # List of all base grade bands achieved for all items eligible for FreeSpin
             freespin_pool = [a.base_band(mark_type) for a in self.assessments if a.rubric.freespin_eligible]
@@ -95,7 +92,7 @@ class StudentResult(BaseModel):
         :return: The calculated Portfolio Base Grade for this student given the ``mark_type``
         """
         band = self._base_grade_bands[mark_type]
-        self._log.debug(f'{self.student_id} - {mark_type}: Calculating Portfolio Base Grade for Portfolio band {self.grading.grade_labels[band]}({band})')
+        self._log.debug(f'{self.student_id} - {mark_type}: Calculating Portfolio Base Grade for Portfolio band {self.grading.portfolio_grade_labels[band]}({band})')
 
         # If student has passed, result is a simple lookup
         if band > 0: return self.grading.grade_bands[band]
@@ -115,7 +112,7 @@ class StudentResult(BaseModel):
         :return: The calculated Portfolio Bonus Marks for this student given the ``mark_type``
         """
         band = self._base_grade_bands[mark_type]
-        self._log.debug(f'{self.student_id} - {mark_type}: Calculating Portfolio Bonus Marks for Portfolio band {self.grading.grade_labels[band]}({band})')
+        self._log.debug(f'{self.student_id} - {mark_type}: Calculating Portfolio Bonus Marks for Portfolio band {self.grading.portfolio_grade_labels[band]}({band})')
 
         # A failing portfolio has no bonus marks
         if band == 0: return 0
@@ -133,7 +130,7 @@ class StudentResult(BaseModel):
             def scale(n: int) -> int:
                 return math.floor(0.5 + n * (self.grading.grade_jumps[band] - 1) / threshold)
 
-            self._log.debug(f'  Need {threshold + 1} points for grade jump of {self.grading.grade_jumps[band]} points to next grade ({self.grading.grade_labels[band + 1]})')
+            self._log.debug(f'  Need {threshold + 1} points for grade jump of {self.grading.grade_jumps[band]} points to next grade ({self.grading.portfolio_grade_labels[band + 1]})')
 
             # Bonus points calculation
             # If the threshold is not exceeded, need to scale range 0 <--> threshold to 0 <--> (grade_jump - 1)
@@ -143,17 +140,29 @@ class StudentResult(BaseModel):
 
         return max(self.grading.min_bonus_marks, min(bonus_points, self.grading.max_bonus_marks))
 
+    # ── Model Validators ──────────────────────────────────────────────────────
     @model_validator(mode='after')
     def _calculate_results(self) -> StudentResult:
+        """
+        Calculate the results and store in other Model fields
+
+        Once the provided data has been validated, determine the student scores and results, along with other useful information and store for later retrieval
+        """
+        # Calculate the Base Grade Bands achieved by the student for all values of MarkType
         self._base_grade_bands = {mark_type: self._calc_base_grade_band(mark_type) for mark_type in MarkType}
 
+        # Calculate the Portfolio Base and Bonus marks achieved by the student for all values of MarkType
         self.base = {mark_type: self._calc_base_grade(mark_type) for mark_type in MarkType}
-
         self.bonus = {mark_type: self._calc_bonus(mark_type) for mark_type in MarkType}
 
-        self.missing = ', '.join(a.rubric.display_name for a in self.assessments if a.base_band(MarkType.ACTUAL) == 0)
-        self.summary = {mark_type: ', '.join([a.summary(mark_type) for a in self.assessments]) for mark_type in MarkType}
-        self.reason = {mark_type: ', '.join([a.rubric.display_name for a in self.assessments if a.base_band(mark_type) == self._base_grade_bands[mark_type]]) for mark_type in MarkType}
+        # Generate string of all assessment resulting in this student Failing the portfolio
+        self.missing = ', '.join(a.label for a in self.assessments if a.base_band(MarkType.ACTUAL) == 0)
+
+        # Generate summary strings of all assessments and their results for this student for all values of MarkType
+        self.summary = {mark_type: ', '.join([f'{a.label}({a.result(self.grading.assessment_grade_labels, mark_type)})' for a in self.assessments]) for mark_type in MarkType}
+
+        # Generate summary strings indicating all assessments that contributed to the students calculated Portfolio Base Mark for all values of MarkType
+        self.reason = {mark_type: ', '.join([a.label for a in self.assessments if a.base_band(mark_type) == self._base_grade_bands[mark_type]]) for mark_type in MarkType}
 
         self._log.info(f'StudentResult({self})')
 

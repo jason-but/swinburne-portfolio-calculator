@@ -1,7 +1,6 @@
 """
-The calculator submodule provides Pydantic Models to parse and validate the Portfolio Configuration TOML file
-
-The TOML file provides information about the Canvas properties, and the Portfolio rubric to allow the Calculator to calculate student results
+The calculator submodule provides Pydantic Models to calculate student results using the Portfolio configuration (from ``PortfolioConfig``) and downloaded
+student results from Canvas
 """
 from .marktype import MarkType
 

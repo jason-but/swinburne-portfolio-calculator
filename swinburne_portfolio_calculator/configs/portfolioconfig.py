@@ -3,7 +3,7 @@ Provides the PortfolioConfig class. A Pydantic model that can parse and validate
 """
 # Import System Libraries
 import logging
-from typing import Self
+from typing import Self, ClassVar
 import pathlib
 import tomllib
 from collections import defaultdict
@@ -11,11 +11,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError, PrivateAttr, model_
 from pydantic_core import PydanticCustomError, InitErrorDetails
 
 # Import swinburne_portfolio_calculator.configs sub-module classes
-from .pydantictypes import ValidGrade
 from . import Unit, Canvas, Grading, FreeSpin, AssessmentRubric
-
-logger = logging.getLogger(__name__)
-"""Logger for all functions in this module"""
 
 
 class PortfolioConfig(BaseModel):
@@ -47,6 +43,10 @@ class PortfolioConfig(BaseModel):
     _validated: bool = PrivateAttr(False)
     """Private internal variable to define if validation has already occurred - PortfolioConfig instances are copied so this can be used to avoid re-validation"""
 
+    # Class Logger
+    _log: ClassVar[logging.Logger] = logging.getLogger(f'{__name__.rsplit('.', maxsplit=1)[0]}.{__qualname__}')
+    """Private field containing the Class logger"""
+
     # ── Model Validators ──────────────────────────────────────────────────────
     @model_validator(mode='after')
     def _calculate_bonus(self) -> PortfolioConfig:
@@ -62,7 +62,7 @@ class PortfolioConfig(BaseModel):
         if self._validated: return self
 
         # Calculate threshold points values that a student would actually get to advance to the next grade
-        logger.debug('Calculating Portfolio bonus thresholds')
+        self._log.debug('Calculating Portfolio bonus thresholds')
 
         # thresholds is a dictionary that maps a base grade to a list of tuples. Each tuple contains an assessment contributing to bonus points to the threshold
         thresholds: defaultdict[int, list[tuple[str, int]]] = defaultdict(list)
@@ -84,7 +84,7 @@ class PortfolioConfig(BaseModel):
         self.grading.bonus_thresholds = {base: sum(v for _, v in points) for base, points in thresholds.items()}
 
         for base, points in thresholds.items():
-            logger.debug(f'  {self.grading.portfolio_grade_labels[base]} Portfolio - {self.grading.bonus_thresholds[base]} bonus points from: {', '.join([f'{name}({val} point{'s' if val > 1 else ''})' for name, val in points])}')
+            self._log.debug(f'  {self.grading.portfolio_grade_labels[base]} Portfolio - {self.grading.bonus_thresholds[base]} bonus points from: {', '.join([f'{name}({val} point{'s' if val > 1 else ''})' for name, val in points])}')
 
         return self
 
@@ -100,15 +100,15 @@ class PortfolioConfig(BaseModel):
         # As Model instanced are copied around, the validator may be re-run. Return immediately to save re-calculations and any repeat logging
         if self._validated: return self
 
-        logger.debug(f"Validating freespin for {self.unit.code}({self.unit.name})")
+        self._log.debug(f"Validating freespin for {self.unit.code}({self.unit.name})")
         # List of Pydantic errors to populate and raise
         errors: list[InitErrorDetails] = []
 
         if self.freespin.enabled:
-            logger.debug('Portfolio has FreeSpin enabled, checking all assessments specify "freespin_eligible"')
+            self._log.debug('Portfolio has FreeSpin enabled, checking all assessments specify "freespin_eligible"')
         else:
-            logger.debug('Portfolio has FreeSpin disabled, checking all assessments DO NOT specify "freespin_eligible"')
-        logger.debug(f'  "freespin_eligible" values: {', '.join([f'{a.display_name}({a.freespin_eligible})' for a in self.assessments.values()])}')
+            self._log.debug('Portfolio has FreeSpin disabled, checking all assessments DO NOT specify "freespin_eligible"')
+        self._log.debug(f'  "freespin_eligible" values: {', '.join([f'{a.display_name}({a.freespin_eligible})' for a in self.assessments.values()])}')
 
         for index, assessment in self.assessments.items():
             if self.freespin.enabled and assessment.freespin_eligible is None:
@@ -133,12 +133,12 @@ class PortfolioConfig(BaseModel):
         # As Model instanced are copied around, the validator may be re-run. Return immediately to save re-calculations and any repeat logging
         if self._validated: return self
 
-        logger.info(f'Portfolio Configuration for {self.unit.code}({self.unit.name})')
-        logger.info(f'  Canvas({self.canvas})')
-        logger.info(f'  Grading({self.grading})')
-        logger.info(f'  FreeSpin({self.freespin})')
-        logger.info('  Assessments()')
-        [logging.info(f'    {index}: {assessment}') for index, assessment in self.assessments.items()]
+        self._log.info(f'Portfolio Configuration for {self.unit.code}({self.unit.name})')
+        self._log.info(f'  Canvas({self.canvas})')
+        self._log.info(f'  Grading({self.grading})')
+        self._log.info(f'  FreeSpin({self.freespin})')
+        self._log.info('  Assessments()')
+        [self._log.info(f'    {index}: {assessment}') for index, assessment in self.assessments.items()]
 
         self._validated = True
 
@@ -161,17 +161,17 @@ class PortfolioConfig(BaseModel):
                 return PortfolioConfig.model_validate(raw)
 
         except ValidationError as e:
-            logger.error(f'Parsing {path}: {e.error_count()} validation error{'s' if e.error_count() > 1 else ''}')
+            cls._log.error(f'Parsing {path}: {e.error_count()} validation error{'s' if e.error_count() > 1 else ''}')
 
             for i, error in enumerate(e.errors(), start=1):
                 section = f'{'.'.join(x for x in error['loc'] if not (isinstance(x, str) and x.startswith('function-')))}'
-                logger.error(f' {i}) Section \\[{section}]:')
-                logger.error(f'      TOML data: {error['input']}')
-                logger.error(f'      Error message: {error['msg']}')
+                cls._log.error(f' {i}) Section \\[{section}]:')
+                cls._log.error(f'      TOML data: {error['input']}')
+                cls._log.error(f'      Error message: {error['msg']}')
 
             # Re-raise exception to cause program to fail
             raise
         except FileNotFoundError as e:
-            logger.error(e)
+            cls._log.error(e)
             # Re-raise exception to cause program to fail
             raise
