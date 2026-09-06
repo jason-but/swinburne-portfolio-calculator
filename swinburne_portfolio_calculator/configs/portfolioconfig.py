@@ -170,8 +170,4 @@ class PortfolioConfig(BaseModel):
                 cls._log.error(f'      Error message: {error['msg']}')
 
             # Re-raise exception to cause program to fail
-            raise
-        except FileNotFoundError as e:
-            cls._log.error(e)
-            # Re-raise exception to cause program to fail
-            raise
+            raise Exception(f'TOML validation errors: {path}')
