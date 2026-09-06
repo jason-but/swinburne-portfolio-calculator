@@ -1,16 +1,11 @@
 """
-Swinburne University logo panel using Rich.
-
-Usage:
-    console.print(SwinburnePanel("Your body text here"))
+Provides the SwinburnePanel class. A rich renderable that renders a Panel with the Swinburne Logo to the left
 """
-from __future__ import annotations
-
+# Import System Libraries
 from rich.console import RenderableType
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
-
 
 
 class _BlackLogo(Text):
@@ -36,7 +31,10 @@ class _BlackLogo(Text):
     """The width of the Swinburne Logo - all lines in the `LOGO_BRAILLE`` tuple are the same width, return length of first line"""
 
     def __init__(self):
-        super().__init__('\n'.join(self.LOGO_BRAILLE), style = f'bold white on {self.LOGO_BACKGROUND}', no_wrap=True)
+        """
+        Create a Text object containing the Black part of the Swinburne Logo as Braille dots on a Black Background
+        """
+        super().__init__('\n'.join(self.LOGO_BRAILLE), style=f'bold white on {self.LOGO_BACKGROUND}', no_wrap=True)
 
 
 class _CentredText(Text):
@@ -125,7 +123,7 @@ class _SwinburnePanelBody(Table):
 
         # Add both columns and the row with the two renderables
         self.add_column(no_wrap=True, vertical="middle")
-        self.add_column(vertical="middle", justify="center")
+        self.add_column(vertical="middle", justify="left")
         self.add_row(_SwinburneLogo(), renderable)
 
 
