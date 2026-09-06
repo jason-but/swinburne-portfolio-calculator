@@ -5,7 +5,7 @@ Provides the Grading class. A Pydantic model that can parse and validate the [gr
 import logging
 from typing import ClassVar
 from itertools import pairwise
-from pydantic import BaseModel, Field, NonNegativeInt, PositiveInt, ConfigDict, PrivateAttr, model_validator
+from pydantic import BaseModel, Field, NonNegativeInt, PositiveInt, ConfigDict, model_validator
 
 # Import swinburne_portfolio_calculator.configs sub-module classes
 from .pydantictypes import ValidGrade
