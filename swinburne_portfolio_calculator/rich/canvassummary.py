@@ -40,7 +40,7 @@ class _CanvasOtherAssessmentTable(Table):
 
         # ── Add data as rows to table ─────────────────────────────────────────
         if freespin.enabled:
-            self.add_row('🆓', 'Canvas assessment signifying whether student has used their Free Spin', freespin.canvas_name)
+            self.add_row('🎁', 'Canvas assessment signifying whether student has used their Free Spin', freespin.canvas_name)
 
         self.add_row('💯', 'Canvas assessment as destination to upload Portfolio [bold]Base[/] Marks', canvas.portfolio_base_assignment)
         self.add_row('💯', 'Canvas assessment as destination to upload Portfolio [bold]Bonus[/] Marks', canvas.portfolio_bonus_assignment)

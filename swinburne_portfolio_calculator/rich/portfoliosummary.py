@@ -37,9 +37,9 @@ class PortfolioSummary(Table):
         for column_name in self.COLUMN_HEADERS:  self.add_column(column_name, no_wrap=True)
 
         # ── Add data as rows to table ─────────────────────────────────────────
-        self.add_row('🏷️', '[bold blue]Unit Information', f'{unit.code} — {unit.name}')
+        self.add_row('🏷', '[bold blue]Unit Information', f'{unit.code} — {unit.name}')
         self.add_row('⭐', '[bold blue]Available Portfolio Base Grades', ', '.join(f'{grade}({label})' for grade, label in zip(grading.grade_bands, grading.portfolio_grade_labels) if grade > 0))
-        self.add_row('⬇️', '[bold blue]Minimum Portfolio Bonus Marks', f'{grading.min_bonus_marks}')
-        self.add_row('⬆️', '[bold blue]Maximum Portfolio Bonus Marks', f'{grading.max_bonus_marks}')
+        self.add_row('[red]▼[/]', '[bold blue]Minimum Portfolio Bonus Marks', f'{grading.min_bonus_marks}')
+        self.add_row('[green]▲[/]', '[bold blue]Maximum Portfolio Bonus Marks', f'{grading.max_bonus_marks}')
         self.add_row('❌', '[bold red]FAILED[/] [bold blue]Portfolio — Available Portfolio Base Grades', ', '.join(f'{m}' for m in grading.fail_mark_bands))
-        if freespin.enabled: self.add_row('🆓', '[bold blue]Free Spin:', '[green]Available[/] - if not already used')
+        if freespin.enabled: self.add_row('🎁', '[bold blue]Free Spin:', '[green]Available[/] - if not already used')
