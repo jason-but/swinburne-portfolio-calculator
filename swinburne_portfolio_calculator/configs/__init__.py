@@ -17,4 +17,6 @@ from .assessmentrubric import AssessmentRubric
 
 from .portfolioconfig import PortfolioConfig
 
-__all__ = ["ValidGrade", "Unit", "Canvas", "Grading", "FreeSpin", "AssessmentRubric", "PortfolioConfig"]
+from .canvasapiconfig import CanvasAPIConfig
+
+__all__ = ['ValidGrade', 'Unit', 'Canvas', 'Grading', 'FreeSpin', 'AssessmentRubric', 'PortfolioConfig', 'CanvasAPIConfig']
