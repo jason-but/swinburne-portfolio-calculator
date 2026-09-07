@@ -94,6 +94,9 @@ class PortfolioCalcArgParser(argparse.ArgumentParser):
     def _arg_portfolio_config(self) -> None:
         self.add_argument('portfolio_config', action=ValidFileAction, help='Path to the Portfolio TOML Configuration file')
 
+    def _arg_canvasapi_config(self) -> None:
+        self.add_argument('canvasapi_config', action=ValidFileAction, help='Path to the TOML Configuration file containing your Canvas API Token')
+
     def _arg_verbose(self):
         self.add_argument('-v', '--verbose', dest='log_level', nargs=0, action=LogLevelAction, default=logging.WARNING,  help='-v: Verbose output, -vv: Increase verbosity')
 

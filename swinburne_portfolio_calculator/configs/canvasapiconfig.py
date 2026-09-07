@@ -2,7 +2,8 @@
 Provides the PortfolioConfig class. A Pydantic model that can parse and validate a PortfolioConfig TOML file and store the information for later use
 """
 # Import System Libraries
-from typing import Self
+import logging
+from typing import Self, ClassVar
 import pathlib
 import tomllib
 from pydantic import BaseModel, ConfigDict, ValidationError, Field, model_validator, validate_call
@@ -26,6 +27,10 @@ class CanvasAPIConfig(BaseModel):
     canvas_token: str = Field(min_length=20)
     """The Token when to use to access the Canvas API. This is very loosely validated as needing to be a string of at least 20 characters"""
 
+    # Class Logger
+    _log: ClassVar[logging.Logger] = logging.getLogger(f'{__name__.rsplit('.', maxsplit=1)[0]}.{__qualname__}')
+    """Private field containing the Class logger"""
+
     # ── Construct from file ───────────────────────────────────────────────────
     @classmethod
     @validate_call
@@ -43,6 +48,8 @@ class CanvasAPIConfig(BaseModel):
                 return CanvasAPIConfig.model_validate(raw)
 
         except ValidationError as e:
+            print(e)
+            print(repr(e))
             cls._log.error(f'Parsing {path}: {e.error_count()} validation error{'s' if e.error_count() > 1 else ''}')
 
             for i, error in enumerate(e.errors(), start=1):

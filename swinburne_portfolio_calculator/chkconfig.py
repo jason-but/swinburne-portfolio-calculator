@@ -15,7 +15,6 @@ from swinburne_portfolio_calculator.configs import PortfolioConfig
 from .portfoliocalcargparser import PortfolioCalcArgParser
 
 
-
 def main():
     # Create rich console and application logger
     console = rich.console.Console(stderr=True)
@@ -48,7 +47,6 @@ def main():
         if not args.no_display:
             with console.pager(styles=True):
                 console.print(PortfolioRenderable(args.portfolio_config, portfolio))
-
 
     except Exception as e:
         if logger.isEnabledFor(logging.DEBUG):
