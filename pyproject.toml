@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools >= 77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "swinburne-portfolio-calculator"
+version = "0.0.1"
+authors = [
+  { name="Jason But", email="jbut@swin.edu.au" },
+]
+description = "Pending"
+readme = "README.md"
+requires-python = ">=3.11"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+license = "MIT"
+license-files = ["LICEN[CS]E*"]
+dependencies = ["canvasapi", "openpyxl", "pydantic", "rich"]
+
+[project.scripts]
+portfolio_chkconfig = "swinburne_portfolio_calculator.chkconfig:main"
+portfolio_results = "swinburne_portfolio_calculator.results:main"
+
+[project.urls]
+Homepage = "https://github.com/jason-but/swinburne-portfolio-calculator"
+Issues = "https://github.com/jason-but/swinburne-portfolio-calculator/issues"
