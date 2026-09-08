@@ -29,6 +29,8 @@ class Grading(BaseModel):
     """List of strings mapping grade bands to a string label (eg grade_bands[2] -> Label for Credit Portfolio = "C")"""
     assessment_grade_labels: list[str]
     """List of strings mapping grade bands to a string label (eg grade_bands[2] -> Label for Credit Portfolio = "C")"""
+    binary_assessment_labels: list[str] = Field(min_length=2, max_length=2)
+    """List of strings mapping grade bands to a string label for binary assessments. Only two values allowed - pass and fail"""
     fail_mark_bands: list[NonNegativeInt]
     """Allowed Portfolio Base Marks for a Failed Portfolio. A raw failing mark is calculated, then the final grade is set to the highest band less than or equal to the calculated grade"""
     min_bonus_marks: NonNegativeInt
@@ -45,7 +47,7 @@ class Grading(BaseModel):
     # ── Model Validators ──────────────────────────────────────────────────────
     @model_validator(mode='after')
     def _check_list_len_equal(self) -> Grading:
-        """Validate that the provided grade_bands and grade_labels lists are of equal length"""
+        """Validate that the provided grade_bands and portfolio_grade_labels lists are of equal length"""
         self._log.debug(f'Validating "grade_bands" and "grade_labels" lists have equal length')
         if len(self.grade_bands) != len(self.portfolio_grade_labels): raise ValueError("Grade bands and labels lists must have the same length")
 
