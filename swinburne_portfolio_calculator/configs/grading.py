@@ -5,7 +5,7 @@ Provides the Grading class. A Pydantic model that can parse and validate the [gr
 import logging
 from typing import ClassVar
 from itertools import pairwise
-from pydantic import BaseModel, Field, NonNegativeInt, PositiveInt, ConfigDict, model_validator
+from pydantic import BaseModel, Field, NonNegativeInt, PositiveInt, ConfigDict, ValidationInfo, field_validator, model_validator
 
 # Import swinburne_portfolio_calculator.configs sub-module classes
 from .pydantictypes import ValidGrade
@@ -25,7 +25,7 @@ class Grading(BaseModel):
     """List of integers mapping grade bands to Portfolio Base Mark values (eg grade_bands[1] -> Base Mark for Pass Portfolio)"""
     grade_jumps: dict[ValidGrade, PositiveInt] = Field(default_factory=dict)
     """Dictionary mapping each grade band to the number of marks to the next band - calculated in model_validator method"""
-    max_non_jump_grades: dict[ValidGrade, PositiveInt] = Field(default_factory=dict)
+    max_non_jump_bonus: dict[ValidGrade, PositiveInt] = Field(default_factory=dict)
     """Dictionary mapping each grade band to the maximum number of bonus marks achieved if Bonus Points do not exceed the threshold"""
     portfolio_grade_labels: list[str]
     """List of strings mapping grade bands to a string label (eg grade_bands[2] -> Label for Credit Portfolio = "C")"""
@@ -45,6 +45,23 @@ class Grading(BaseModel):
     # Class Logger
     _log: ClassVar[logging.Logger] = logging.getLogger(f'{__name__.rsplit('.', maxsplit=1)[0]}.{__qualname__}')
     """Private field containing the Class logger"""
+
+    # ── Field Validators ──────────────────────────────────────────────────────
+    @field_validator('max_non_jump_bonus')
+    @classmethod
+    def _check_max_non_jump_bonus(cls, field: dict[int, int], info: ValidationInfo) -> dict[int, int]:
+        """
+        Validate keys of optional ``max_non_jump_bonus`` field. Only called if field was provided in TOML file
+
+        :param field: Value of ``max_non_jump_bonus`` field provided to model
+        :param info: ValidationInfo instance to allow access to previously validated fields
+        """
+        expected_keys = list(range(1, len(info.data.get('grade_bands')) - 1))
+        cls._log.debug(f'Validating "max_non_jump_bonus" has expected keys ({expected_keys})')
+        if set(expected_keys) != set(field):
+            raise ValueError(f'Dictionary keys must be equal to {expected_keys}')
+
+        return field
 
     # ── Model Validators ──────────────────────────────────────────────────────
     @model_validator(mode='after')
