@@ -75,7 +75,7 @@ class Grading(BaseModel):
     @model_validator(mode='after')
     def _calculate_grade_jumps(self) -> Grading:
         """Calculate the grade_jumps field as a dictionary mapping each grade band to the difference between the grade mark at that band and the next band"""
-        self.grade_jumps = {base: b - a for base, (a, b) in enumerate(pairwise(self.grade_bands))}
+        self.grade_jumps = {base: b - a for base, (a, b) in enumerate(pairwise(self.grade_bands[1:]), start=1)}
         self._log.debug(f'Calculated "grade_jumps" field as {self.grade_jumps}')
 
         return self
