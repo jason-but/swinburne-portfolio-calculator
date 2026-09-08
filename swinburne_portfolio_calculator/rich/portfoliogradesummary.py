@@ -33,11 +33,12 @@ class _PortfolioGradeRules(BulletList):
         if grade_band in grading.bonus_thresholds:
             threshold = grading.bonus_thresholds[grade_band]
             grade_jump = grading.grade_jumps[grade_band]
+            max_non_jump_bonus = grading.max_non_jump_bonus[grade_band]
             bonus_list.add('Points will be allocated as per the [bold]Bonus Points Table[/] below')
             bonus_list.add('These points will be summed to determine a [bold]raw points value[/]')
             bonus_list.add(f'[bold cyan]Bonus Threshold:[/] Bonus points must [bold]exceed {threshold}[/] to earn a grade jump of [bold green]+{grade_jump}[/] marks')
             scale_list = bonus_list.add('Mapping of [bold]Bonus Points[/] to [bold]Bonus Marks[/]')
-            scale_list.add(f'[bold]Bonus Points[/] <= {threshold} will be scaled such that 0 [bold]Bonus Points[/] maps to 0 [bold]Bonus Marks[/] and {threshold} [bold]Bonus Points[/] maps to {grade_jump - 1} [bold]Bonus Marks[/]')
+            scale_list.add(f'[bold]Bonus Points[/] <= {threshold} will be scaled such that 0 [bold]Bonus Points[/] maps to 0 [bold]Bonus Marks[/] and {threshold} [bold]Bonus Points[/] maps to {max_non_jump_bonus} [bold]Bonus Marks[/]')
             scale_list.add(f'[bold]Bonus Points[/] > {threshold} will be scaled using the same linear scale for ([bold]Bonus Points[/] <= {threshold} where {threshold + 1} [bold]Bonus Points[/] maps to {grade_jump} [bold]Bonus Marks[/]')
 
         else:
