@@ -89,6 +89,23 @@ class PortfolioConfig(BaseModel):
         return self
 
     @model_validator(mode='after')
+    def _calculate_non_grade_jumps(self) -> PortfolioConfig:
+        """
+        **IF** the ``grading.max_non_jump_bonus`` dictionary was not provided in the TOML file, calculate and set it here
+
+        This maps each grade level to the maximum achievable bonus marks when the Bonus Points **DO NOT** exceed the threshold
+
+        ``grading.max_non_jump_bonus`` specifies the maximum achievable bonus marks at each grade level when the Bonus Points **DO NOT** exceed the threshold
+
+        :return: The validated and updated PortfolioConfig instance
+        """
+        if not self.grading.max_non_jump_bonus:
+            self._log.debug('Calculating maximum bonus marks when Bonus does not exceed threshold')
+            self.grading.max_non_jump_bonus = {base: threshold - 1 for base, threshold in self.grading.grade_jumps.items()}
+
+        return self
+
+    @model_validator(mode='after')
     def _validate_assessment_freespin(self) -> PortfolioConfig:
         """
         Validate that the optional ``freespin_eligible`` field in each AssessmentRubric is correctly provided
