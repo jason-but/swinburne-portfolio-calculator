@@ -9,7 +9,7 @@ import rich.console
 import rich.table
 
 # from swinburne_portfolio_calculator.argparse import *
-from swinburne_portfolio_calculator.logsetup import configure_library_logging
+from swinburne_portfolio_calculator.portfoliolog import PortfolioLog
 from swinburne_portfolio_calculator.rich import SectionRule, SwinburnePanel, PortfolioRenderable
 from swinburne_portfolio_calculator.configs import PortfolioConfig
 from .portfoliocalcargparser import PortfolioCalcArgParser
@@ -18,14 +18,14 @@ from .portfoliocalcargparser import PortfolioCalcArgParser
 def main():
     # Create rich console and application logger
     console = rich.console.Console(stderr=True)
-    logger = logging.getLogger("portfolio_chkconfig")
+    logger = PortfolioLog(console=console, app_log=logging.getLogger('portfolio_chkconfig'))
 
     try:
         # Parse command line arguments
-        args = PortfolioCalcArgParser(description=__doc__, arglist=['portfolio_config', 'no_display', 'verbose', 'version']).parse_args()
+        args = PortfolioCalcArgParser(description=__doc__, arglist=['Portfolio configuration:portfolio_config', 'Output:no_display', 'Extra functionality:help', 'Extra functionality:verbose', 'Extra functionality:version']).parse_args()
 
-        # Configure logging
-        configure_library_logging(args.log_level, console, None)
+        # Configure logging level
+        logger.set_level(args.log_level)
 
         # Create and print the SwinburnePanel
         panel_table = rich.table.Table(title='Swinburne Portfolio Configuration Validation', title_style="bold blue not italic", title_justify='left', box=None, padding=(0, 1, 0, 0))
@@ -49,9 +49,9 @@ def main():
                 console.print(PortfolioRenderable(args.portfolio_config, portfolio))
 
     except Exception as e:
-        if logger.isEnabledFor(logging.DEBUG):
+        if logger.app_log.isEnabledFor(logging.DEBUG):
             console.print_exception()
         # else:
             # console.print_exception()
-        logger.error(e)
+        logger.app_log.error(e)
         sys.exit(1)

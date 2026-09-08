@@ -14,7 +14,7 @@ from swinburne_portfolio_calculator.configs import CanvasAPIConfig
 
 import rich.console, rich.logging, rich.panel, rich.status, rich.spinner, rich.live
 
-from swinburne_portfolio_calculator.logsetup import configure_library_logging
+from swinburne_portfolio_calculator.portfoliolog import PortfolioLog
 from swinburne_portfolio_calculator.canvasclass import CanvasManager, CanvasProgress
 from swinburne_portfolio_calculator.calculator.studentresult import MarkType
 from swinburne_portfolio_calculator.rich import SwinburnePanel, SectionRule
@@ -34,14 +34,14 @@ class AppStatus(rich.status.Status):
 def main():
     # Create rich console and application logger
     console = rich.console.Console(stderr=True)
-    logger = logging.getLogger("portfolio_results")
+    logger = PortfolioLog(console=console, app_log=logging.getLogger('portfolio_chkconfig'))
 
     try:
         # Parse command line arguments
-        args = PortfolioCalcArgParser(description=__doc__, arglist=['portfolio_config', 'canvasapi_config', 'no_display', 'verbose', 'version']).parse_args()
+        args = PortfolioCalcArgParser(description=__doc__, arglist=['Portfolio configuration:portfolio_config', 'Portfolio configuration:canvasapi_config', 'Extra functionality:help', 'Extra functionality:verbose', 'Extra functionality:version']).parse_args()
 
-        # Configure logging
-        configure_library_logging(args.log_level, console, None)
+        # Configure logging level
+        logger.set_level(args.log_level)
 
         progress = rich.progress.Progress()
         status = AppStatus('Swinburne Portfolio Calculator')
@@ -108,9 +108,9 @@ def main():
                 console.print(f'{r1.name}({r1.student_id}): Base({r1.base['actual']}) Bonus({r1.bonus['actual']}) Freespin Used({r1.freespin_used}) Reason({r1.reason['actual']})')
 
     except Exception as e:
-        if logger.isEnabledFor(logging.DEBUG):
+        if logger.app_log.isEnabledFor(logging.DEBUG):
             console.print_exception()
         # else:
             # console.print_exception()
-        logger.error(e)
+        logger.app_log.error(e)
         sys.exit(1)

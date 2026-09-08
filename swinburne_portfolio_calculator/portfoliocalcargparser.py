@@ -78,30 +78,74 @@ class PortfolioCalcArgParser(argparse.ArgumentParser):
     Most apps share a common set of command line parameters, this class allows simple generation of common parameters whilst improving code maintenance by
     putting all argument parsing in one place
     """
+    ARG_SEPARATOR = ":"
+    """String separator to split group name and argument name when constructing the argument parser"""
+
+    _BOLD_MAGENTA = "\033[1;35m"
+    """ASCII code for Bold Magenta - used to format strings in argparse output"""
+    _BOLD_CYAN = "\033[1;36m"
+    """ASCII code for Bold Cyan - used to format strings in argparse output"""
+    _ITALIC = "\033[3m"
+    """ASCII code for Italic - used to format strings in argparse output"""
+    _RESET = "\033[0m"
+    """ASCII code to remove markups - used to format strings in argparse output"""
+
+    """Prefix of argument passed within ``arglist`` to constructor to create a new argument parser group"""
     def __init__(self, arglist: list[str], **kwargs):
         """
         Construct the argument parser and add a list of pre-determined parameters as options
 
         :param arglist: List of registered command line arguments to add to the parser. Each name (XXX) must exist as a method called _arg_XXX()
         """
-        super().__init__(**kwargs)
+        kwargs.setdefault('epilog', f'Part of the {self._ITALIC}{__name__.split('.')[0]}{self._RESET} package ({self._BOLD_CYAN}v{version('swinburne_portfolio_calculator')}{self._RESET})')
+        super().__init__(add_help=False, **kwargs)
+
+        self._arg_groups: dict[str, argparse._ArgumentGroup] = {}
+        self._current_group: argparse._ArgumentGroup | None = None
 
         for arg in arglist:
-            method = getattr(self, f'_arg_{arg}')
-            method()
+            try:
+                # Extract the group name and argument name from the provided string
+                group_name, arg_name = [p for p in arg.split(self.ARG_SEPARATOR) if p]
+
+                # If argument group has yet to be created, create it and add to _arg_groups
+                if group_name not in self._arg_groups: self._arg_groups[group_name] = self.add_argument_group(group_name)
+
+                # Store the group name for this attribute
+                self._current_group = self._arg_groups[group_name]
+
+                # Find and call the method to add the argument to the group
+                method = getattr(self, f'_arg_{arg_name}')
+                method()
+            except ValueError:
+                raise ValueError(f'Building CLI argument parser. Unable to decode parameter build argument: {arg!r}') from None
+            except AttributeError:
+                raise ValueError(f'Building CLI argument parser. Requested method {__class__.__name__}._arg_{arg_name}() does not exist to create an argument') from None
+
+    def print_help(self, file=None) -> None:
+        """
+        Overload the ``ArgumentParser`` ``print_help()`` method to add an extra line to the end of the output
+        """
+        super().print_help(file)
+        self._print_message('\n', file)
 
     # ── Registered Methods to optionally create parameters ──────────────────────────────
     def _arg_portfolio_config(self) -> None:
-        self.add_argument('portfolio_config', action=ValidFileAction, help='Path to the Portfolio TOML Configuration file')
+        self._current_group.add_argument('portfolio_config', action=ValidFileAction, help='Path to the Portfolio TOML Configuration file')
 
     def _arg_canvasapi_config(self) -> None:
-        self.add_argument('canvasapi_config', action=ValidFileAction, help='Path to the TOML Configuration file containing your Canvas API Token')
+        self._current_group.add_argument('canvasapi_config', action=ValidFileAction, help='Path to the TOML Configuration file containing your Canvas API Token')
+
+    def _arg_help(self):
+        self._current_group.add_argument('-h', '--help', action='help', help='Show this help message and exit')
 
     def _arg_verbose(self):
-        self.add_argument('-v', '--verbose', dest='log_level', nargs=0, action=LogLevelAction, default=logging.WARNING,  help='-v: Verbose output, -vv: Increase verbosity')
+        self._current_group.add_argument('-v', '--verbose', dest='log_level', nargs=0, action=LogLevelAction, default=logging.WARNING,
+                                         help=f'Verbose mode. Causes {self._BOLD_MAGENTA}%(prog)s{self._RESET} to print debugging messages while running. Multiple -v options increase the verbosity.  The maximum is 2.')
 
     def _arg_version(self):
-        self.add_argument('-V', '--version', action='version', version=f'%(prog)s v{version('swinburne_portfolio_calculator')}')
+        self._current_group.add_argument('-V', '--version', action='version',
+                                         version=f'{self._BOLD_MAGENTA}%(prog)s{self._RESET} {self._BOLD_CYAN}v{version('swinburne_portfolio_calculator')}{self._RESET} (part of the {self._ITALIC}{__name__.split('.')[0]}{self._RESET} package)')
 
     def _arg_no_display(self):
-        self.add_argument('-n', '--no-display', action='store_true', help='Do not display Portfolio Configuration, only validate the TOML file')
+        self._current_group.add_argument('-n', '--no-display', action='store_true', help='Do not display Portfolio Configuration, only validate the TOML file')
