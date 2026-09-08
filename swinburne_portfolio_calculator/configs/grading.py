@@ -25,6 +25,8 @@ class Grading(BaseModel):
     """List of integers mapping grade bands to Portfolio Base Mark values (eg grade_bands[1] -> Base Mark for Pass Portfolio)"""
     grade_jumps: dict[ValidGrade, PositiveInt] = Field(default_factory=dict)
     """Dictionary mapping each grade band to the number of marks to the next band - calculated in model_validator method"""
+    max_non_jump_grades: dict[ValidGrade, PositiveInt] = Field(default_factory=dict)
+    """Dictionary mapping each grade band to the maximum number of bonus marks achieved if Bonus Points do not exceed the threshold"""
     portfolio_grade_labels: list[str]
     """List of strings mapping grade bands to a string label (eg grade_bands[2] -> Label for Credit Portfolio = "C")"""
     assessment_grade_labels: list[str]
