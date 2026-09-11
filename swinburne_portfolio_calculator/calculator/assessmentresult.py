@@ -20,6 +20,7 @@ class AssessmentResult(BaseModel):
     """The rubric to use to calculate base band, bonus, and fail points from. This rubric is parsed from the Portfolio TOML configuration file"""
     grade: int | None
     """The score achieved by the student for this assessment"""
+    labels: list[str]
 
     def _rubric_index(self, mark_type: MarkType) -> int:
         """
@@ -68,18 +69,31 @@ class AssessmentResult(BaseModel):
 
     @computed_field
     @property
+    def passed(self) -> bool:
+        """:return: True if this particular assessment has received a passing grade"""
+        return isinstance(self.grade, int) and self.grade > 0
+
+    @computed_field
+    @property
     def label(self) -> str:
         """:return: The name of the assessment for display purposes"""
         return self.rubric.display_name
 
-    def result(self, assessment_grade_labels: dict[int, str], mark_type: MarkType) -> str:
+    def result(self, mark_type: MarkType) -> str:
         """
         :param assessment_grade_labels: Dictionary mapping assessment grade to string label (from configuration TOML file)
         :param mark_type: Mark type to determine correct result string for this assessment
         :return: The assessment grade for this assessment as a string label or empty string if there is no submission
         """
         # Reflecting actual student submission, return empty string if not submitted
-        if mark_type == MarkType.ACTUAL and self.grade is None: return ''
+        if mark_type == MarkType.ACTUAL and self.grade is None: return '─'
 
         # For all other scenarios, look up result string based on _rubric_index()
-        return assessment_grade_labels[self._rubric_index(mark_type)]
+        return self.labels[self._rubric_index(mark_type)]
+
+    def summary(self, mark_type: MarkType) -> str:
+        """
+        :param mark_type: Mark type to determine correct result string for this assessment
+        :return: Summary description for this assessment, including the assessment label and results in brackets
+        """
+        return f'{self.label}({self.result(mark_type)})'

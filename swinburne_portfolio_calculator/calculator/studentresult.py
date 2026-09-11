@@ -159,10 +159,11 @@ class StudentResult(BaseModel):
         self.missing = ', '.join(a.label for a in self.assessments if a.base_band(MarkType.ACTUAL) == 0)
 
         # Generate summary strings of all assessments and their results for this student for all values of MarkType
-        self.summary = {mark_type: ', '.join([f'{a.label}({a.result(self.grading.assessment_grade_labels, mark_type)})' for a in self.assessments]) for mark_type in MarkType}
+        self.summary = {mark_type: ', '.join([f'{a.label}({a.result(mark_type)})' for a in self.assessments]) for mark_type in MarkType}
 
         # Generate summary strings indicating all assessments that contributed to the students calculated Portfolio Base Mark for all values of MarkType
-        self.reason = {mark_type: ', '.join([a.label for a in self.assessments if a.base_band(mark_type) == self._base_grade_bands[mark_type]]) for mark_type in MarkType}
+        # self.reason = {mark_type: ', '.join([a.label for a in self.assessments if a.base_band(mark_type) == self._base_grade_bands[mark_type]]) for mark_type in MarkType}
+        self.reason = {mark_type: 'Maximum Base Grade Achieved' if (self._base_grade_bands[mark_type] == len(self.grading.grade_bands) - 1) else ', '.join([a.summary(mark_type) for a in self.assessments if a.base_band(mark_type) == self._base_grade_bands[mark_type]]) for mark_type in MarkType}
 
         self._log.info(f'StudentResult({self})')
 
