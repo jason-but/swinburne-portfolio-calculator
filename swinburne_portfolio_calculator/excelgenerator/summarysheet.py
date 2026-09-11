@@ -16,6 +16,9 @@ from ..configs import Unit
 
 
 class SummarySheet:
+    """
+    Constructs a Worksheet within a Workbook to display summarised overall Portfolio results
+    """
     # Configuration for formatting the title block at top of Worksheet
     _TITLE_WIDTH: int = 5
     """Number of columns to merge to form the Worksheet Title Cell"""

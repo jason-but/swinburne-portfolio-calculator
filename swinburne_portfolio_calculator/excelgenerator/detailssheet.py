@@ -12,6 +12,9 @@ from .basesheet import BaseSheet
 
 
 class DetailsSheet(BaseSheet):
+    """
+    Constructs a Worksheet within a Workbook to display detailed Portfolio completion and progress for a set of students
+    """
     def __init__(self, workbook: Workbook, title_prefix: str, assessment_names: list[str], grading: Grading) -> None:
         """
         Create a worksheet within the provided workbook and initialise it with a header row and column alignment

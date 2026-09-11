@@ -12,7 +12,7 @@ from .basesheet import BaseSheet
 
 class FailResultsSheet(BaseSheet):
     """
-    Constructs a Worksheet within a Workbook to display overall Portfolio results for a set of students
+    Constructs a Worksheet within a Workbook to display overall Portfolio results for failing students
     """
     def __init__(self, workbook: Workbook, title_prefix: str) -> None:
         """

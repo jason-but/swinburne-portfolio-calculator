@@ -18,7 +18,8 @@ class BaseSheet:
 
     Intended to be overloaded to format the sheet contents and colours
     """
-    _CELL_FILL: dict[Any, PatternFill] = {'header': PatternFill("solid", fgColor="d9d9d9"),
+    _CELL_FILL: dict[Any, PatternFill] = {'none': PatternFill(),
+                                          'header': PatternFill("solid", fgColor="d9d9d9"),
                                           'fail': PatternFill("solid", fgColor="f4b084"),
                                           'success': PatternFill("solid", fgColor="a9d08e")
                                           }
