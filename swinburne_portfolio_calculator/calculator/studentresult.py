@@ -35,6 +35,8 @@ class StudentResult(BaseModel):
     """Dictionary containing the Portfolio Base Grade the student has achieved for all three ``MarkType`` values"""
     bonus: dict[MarkType, int] = Field(default_factory=dict)
     """Dictionary containing the Portfolio Bonus Marks the student has achieved for all three ``MarkType`` values"""
+    total: dict[MarkType, int] = Field(default_factory=dict)
+    """Dictionary containing the Sum of Base and Bonus Marks the student has achieved for all three ``MarkType`` values"""
     missing: str = Field(default_factory=str)
     """String summary of all missing assessments still required to pass the Portfolio"""
     summary: dict[MarkType, str] = Field(default_factory=dict)
@@ -154,6 +156,7 @@ class StudentResult(BaseModel):
         # Calculate the Portfolio Base and Bonus marks achieved by the student for all values of MarkType
         self.base = {mark_type: self._calc_base_grade(mark_type) for mark_type in MarkType}
         self.bonus = {mark_type: self._calc_bonus(mark_type) for mark_type in MarkType}
+        self.total = {mark_type: self.base[mark_type] + self.bonus[mark_type] for mark_type in MarkType}
 
         # Generate string of all assessment resulting in this student Failing the portfolio
         self.missing = ', '.join(a.label for a in self.assessments if a.base_band(MarkType.ACTUAL) == 0)
@@ -168,3 +171,6 @@ class StudentResult(BaseModel):
         self._log.info(f'StudentResult({self})')
 
         return self
+
+    def find_assessment(self, display_name: str) -> AssessmentResult:
+        return next((a for a in self.assessments if a.label == display_name))
