@@ -73,12 +73,12 @@ class PortfolioConfig(BaseModel):
                 # For each grade eligibility level EXCEPT the highest (there is no mark above the highest that a threshold and/or scaling is relevant for
                 if len(assessment.base_eligibility) > 2:
                     # This is a graded task, there may be bonus points for a credit at points[base][base + 1]
-                    if assessment.bonus_points.get(base, ()).get(base + 1, 0):
-                        thresholds[base].append((assessment.display_name, assessment.bonus_points.get(base, ()).get(base + 1, 0)))
+                    if assessment.bonus_weights.get(base, ()).get(base + 1, 0):
+                        thresholds[base].append((assessment.display_name, assessment.bonus_weights.get(base, ()).get(base + 1, 0)))
                 if assessment.base_eligibility.get(0) == base and len(assessment.base_eligibility) == 2:
                     # This is a binary task (pass/fail) at level being checked so bonus points at points[base][1]
-                    if assessment.bonus_points.get(base, ()).get(1, 0):
-                        thresholds[base].append((assessment.display_name, assessment.bonus_points.get(base, ()).get(1, 0)))
+                    if assessment.bonus_weights.get(base, ()).get(1, 0):
+                        thresholds[base].append((assessment.display_name, assessment.bonus_weights.get(base, ()).get(1, 0)))
 
         # Sum the contributing bonus points and update self.grading
         self.grading.bonus_thresholds = {base: sum(v for _, v in points) for base, points in thresholds.items()}
