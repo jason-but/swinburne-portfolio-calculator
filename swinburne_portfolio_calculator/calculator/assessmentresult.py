@@ -65,7 +65,7 @@ class AssessmentResult(BaseModel):
         :param mark_type: Mark type to calculate Bonus Points for this assessment
         :return: The computed Bonus Points for this assessment given the student Portfolio level and assessment grade
         """
-        return self.rubric.bonus_points[base_band][self._rubric_index(mark_type)]
+        return self.rubric.bonus_weights[base_band][self._rubric_index(mark_type)]
 
     @computed_field
     @property
