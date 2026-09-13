@@ -24,8 +24,7 @@ def _create_banner_panel(filename: pathlib.Path, unit_code: str, unit_name: str)
     :param unit_name: Unit Name for which this Portfolio Configuration applies
     :return: Formatted SwinburnePanel instance ready to display
     """
-    table = Table(title='Swinburne Portfolio Configuration Validation', title_style='bold blue not italic', title_justify='left', box=None,
-                  padding=(0, 1, 0, 0))
+    table = Table(title='Swinburne Portfolio Configuration Validation', title_style='bold blue not italic', title_justify='left', box=None, padding=(0, 1, 0, 0))
     table.add_column('')
     table.add_column('')
     table.add_row('[bold yellow]Filename:[/]', filename.name)
