@@ -10,7 +10,7 @@ import rich.table
 
 # from swinburne_portfolio_calculator.argparse import *
 from swinburne_portfolio_calculator.portfoliolog import PortfolioLog
-from swinburne_portfolio_calculator.rich import SectionRule, SwinburnePanel , run_portfolio_viewer_app
+from swinburne_portfolio_calculator.rich import SectionRule, SwinburnePanel, run_portfolio_viewer_app
 from swinburne_portfolio_calculator.configs import PortfolioConfig
 from .portfoliocalcargparser import PortfolioCalcArgParser
 
@@ -24,7 +24,7 @@ def main():
     logger = PortfolioLog(console=console, app_log=logging.getLogger('portfolio_chkconfig'))
 
     try:
-        # Parse command line arguments
+        # Configure and parse command line arguments
         args = PortfolioCalcArgParser(description=__doc__,
                                       arglist=['Portfolio configuration:portfolio_config', 'Output:no_display', 'Extra functionality:help', 'Extra functionality:verbose', 'Extra functionality:version']
                                       ).parse_args()

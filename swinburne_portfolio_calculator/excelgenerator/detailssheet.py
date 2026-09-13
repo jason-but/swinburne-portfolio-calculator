@@ -30,7 +30,6 @@ class DetailsSheet(BaseSheet):
         super().__init__(workbook=workbook,
                          sheet_name=f'{title_prefix} Details'.strip(),
                          headers=['Student Name', 'Student ID', 'Base Marks', 'Bonus Marks', 'Total Marks'] + assessment_names,
-                         # alignment=[Alignment(), Alignment(), Alignment(horizontal='center'), Alignment(horizontal='center'), Alignment(horizontal='center')] + [Alignment(horizontal='center') for _ in range(len(assessment_names))]
                          alignment_rules={Alignment(): [1, 2], Alignment(horizontal='center'): list(range(3, 6 + len(assessment_names)))}
                          )
 
