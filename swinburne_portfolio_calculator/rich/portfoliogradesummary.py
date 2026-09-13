@@ -101,9 +101,9 @@ class _BonusPointsTable(MarkTable):
         """
         # Filter assessments parameter to include only assessments where at lease one result will lead to bonus points at the nominated grade_band
         # Caller responsibility to only create a table that will have bonus points - filtered results will contain at least one assessment
-        has_bonus = {name: rubric for name, rubric in assessments.items() if any(v != 0 for v in rubric.bonus_points.get(grade_band, {}).values())}
+        has_bonus = {name: rubric for name, rubric in assessments.items() if any(v != 0 for v in rubric.bonus_weights.get(grade_band, {}).values())}
 
-        all_assessment_results: list[int] = sorted({key for rubric in has_bonus.values() for key in rubric.bonus_points.get(grade_band, {}).keys()})
+        all_assessment_results: list[int] = sorted({key for rubric in has_bonus.values() for key in rubric.bonus_weights.get(grade_band, {}).keys()})
 
         # ── Table and Columns created by MarkTable constructor ────────────────
         super().__init__(title=f'💰 Bonus Points Table ({grading.portfolio_grade_labels[grade_band]} Portfolio) — Points earnt per Assessment Result',
@@ -111,7 +111,7 @@ class _BonusPointsTable(MarkTable):
 
         # ── Add data as rows to table ─────────────────────────────────────────
         for name, rubric in has_bonus.items():
-            self.add_row(name, rubric.display_name, *[self._format_points(rubric.bonus_points[grade_band].get(r, 0)) for r in all_assessment_results])
+            self.add_row(name, rubric.display_name, *[self._format_points(rubric.bonus_weights[grade_band].get(r, 0)) for r in all_assessment_results])
 
     @classmethod
     def _format_points(cls, points: int) -> str:
