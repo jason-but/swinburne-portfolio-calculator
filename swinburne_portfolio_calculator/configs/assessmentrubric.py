@@ -27,5 +27,5 @@ class AssessmentRubric(BaseModel):
     """Dictionary mapping the grade for this assessment to the maximum Portfolio Base Grade band that the student is eligible for"""
     fail_points: dict[ValidGrade, NonNegativeInt]
     """Dictionary mapping the grade for this assessment to the marks allocated to a failing calculator grade"""
-    bonus_points: dict[ValidGrade, dict[ValidGrade, int]]
-    """Multi-level dictionary. Primary index maps Portfolio base grade to bonus points rubric. Secondary index maps assessment grade to bonus points allocated"""
+    bonus_weights: dict[ValidGrade, dict[ValidGrade, int]]
+    """Multi-level dictionary. Primary index maps Portfolio base grade to bonus weights rubric. Secondary index maps assessment grade to bonus weighting allocated"""
