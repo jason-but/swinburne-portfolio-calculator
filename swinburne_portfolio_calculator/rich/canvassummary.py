@@ -40,10 +40,10 @@ class _CanvasOtherAssessmentTable(Table):
 
         # ── Add data as rows to table ─────────────────────────────────────────
         if freespin.enabled:
-            self.add_row('🎁', 'Canvas assessment signifying whether student has used their Free Spin', freespin.canvas_name)
+            self.add_row('🎁', 'Canvas assessment signifying whether student has used their Free Spin', f'[bold blue]{freespin.canvas_name}[/]')
 
-        self.add_row('💯', 'Canvas assessment as destination to upload Portfolio [bold]Base[/] Marks', canvas.portfolio_base_assignment)
-        self.add_row('💯', 'Canvas assessment as destination to upload Portfolio [bold]Bonus[/] Marks', canvas.portfolio_bonus_assignment)
+        self.add_row('💯', 'Canvas assessment as destination to upload Portfolio [bold]Base[/] Marks', f'[bold blue]{canvas.portfolio_base_assignment}[/]')
+        self.add_row('💯', 'Canvas assessment as destination to upload Portfolio [bold]Bonus[/] Marks', f'[bold blue]{canvas.portfolio_bonus_assignment}[/]')
 
 
 class _CanvasPortfolioAssessmentTable(Table):
@@ -103,8 +103,8 @@ class CanvasSummary(Tree):
         :param assessments: Dictionary mapping the Canvas Assessment name to corresponding Pydantic ``AssessmentRubric`` Model containing an individual assessment
                             ``[grading]`` configuration from the TOML configuration file
         """
-        super().__init__(Group('🎨 Portfolio Canvas Configuration', ''), **kwargs)
+        super().__init__(Group('🎨 [bold blue]Portfolio Canvas Configuration[/]', ''), **kwargs)
 
-        self.add(Group(f'🌎 [bold]Canvas URL —[/] {canvas.base_url}', ''))
+        self.add(Group(f'🌎 [bold blue]Canvas URL —[/] {canvas.base_url}', ''))
         self.add(Group(_CanvasPortfolioAssessmentTable(grading, assessments, freespin_enabled=freespin.enabled), ''))
         self.add(_CanvasOtherAssessmentTable(canvas=canvas, freespin=freespin))
