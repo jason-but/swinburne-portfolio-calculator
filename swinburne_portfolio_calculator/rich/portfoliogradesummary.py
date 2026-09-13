@@ -9,10 +9,10 @@ from rich import box
 
 # Import swinburne_portfolio_calculator sub-module classes
 from swinburne_portfolio_calculator.configs import Grading, AssessmentRubric
-from . import SectionRule, BulletList, MarkTable
+from . import UnderlinedHeader, BulletList, MarkTable
 
 
-class _PortfolioGradeRules(BulletList):
+class _PortfolioBaseGradeRules(BulletList):
     """
     Subclass of BulletList to auto-construct a bullet-point list with the Portfolio configuration provided at the constructor
     """
@@ -23,29 +23,10 @@ class _PortfolioGradeRules(BulletList):
         :param grading: Pydantic ``Grading`` Model containing ``[grading]`` configuration from the TOML configuration file
         :param grade_band: Which Portfolio Grade Level to generate the bullet-point list for
         """
-        super().__init__(label=f'📊 [bold yellow]Information about a {grading.portfolio_grade_labels[grade_band]} Portfolio', highlight=True)
+        super().__init__(label=f'📊 [bold blue]Portfolio Base Grade Information[/]', highlight=True)
 
-        base_list = self.add('Portfolio [bold]Base[/] Grade')
-        base_list.add(f'A {grading.portfolio_grade_labels[grade_band]} Portfolio grade will be scored, if [bold]ALL[/] the requirements as set out in the [bold]Minimum Requirements Table[/] below are met')
-        base_list.add(f'A [bold]Portfolio Base Grade[/] of {grading.grade_bands[grade_band]} will be awarded')
-
-        bonus_list = self.add('Portfolio [bold]Bonus[/] Marks')
-        if grade_band in grading.bonus_thresholds:
-            threshold = grading.bonus_thresholds[grade_band]
-            grade_jump = grading.grade_jumps[grade_band]
-            max_non_jump_bonus = grading.max_non_jump_bonus[grade_band]
-            bonus_list.add('Points will be allocated as per the [bold]Bonus Points Table[/] below')
-            bonus_list.add('These points will be summed to determine a [bold]raw points value[/]')
-            bonus_list.add(f'[bold cyan]Bonus Threshold:[/] Bonus points must [bold]exceed {threshold}[/] to earn a grade jump of [bold green]+{grade_jump}[/] marks')
-            scale_list = bonus_list.add('Mapping of [bold]Bonus Points[/] to [bold]Bonus Marks[/]')
-            scale_list.add(f'[bold]Bonus Points[/] <= {threshold} will be scaled such that 0 [bold]Bonus Points[/] maps to 0 [bold]Bonus Marks[/] and {threshold} [bold]Bonus Points[/] maps to {max_non_jump_bonus} [bold]Bonus Marks[/]')
-            scale_list.add(f'[bold]Bonus Points[/] > {threshold} will be scaled using the same linear scale for ([bold]Bonus Points[/] <= {threshold} where {threshold + 1} [bold]Bonus Points[/] maps to {grade_jump} [bold]Bonus Marks[/]')
-
-        else:
-            bonus_list.add('Marks will be allocated as per the [bold]Bonus Points Table[/] below')
-            bonus_list.add('These marks will be summed to determine a [bold]raw Bonus mark[/]')
-
-        bonus_list.add(f'Bonus Marks will be capped/restricted to the range [{grading.min_bonus_marks}, {grading.max_bonus_marks}]')
+        self.add(f'A [bold green]{grading.portfolio_grade_labels[grade_band]} Portfolio[/] will be awarded if [bold blue]ALL[/] the requirements as set out in the [bold blue]Minimum Requirements Table[/] below are met')
+        self.add(f'A [bold green]{grading.portfolio_grade_labels[grade_band]} Portfolio[/] will result in a [bold blue]Portfolio Base Grade[/] of {grading.grade_bands[grade_band]}')
 
 
 class _RequirementsTable(Table):
@@ -85,6 +66,41 @@ class _RequirementsTable(Table):
                 self.add_row(name, rubric.display_name, grading.assessment_grade_labels[min_result_for_band])
 
 
+class _PortfolioBonusMarkRules(BulletList):
+    """
+    Subclass of BulletList to auto-construct a bullet-point list with the Portfolio configuration provided at the constructor
+    """
+    def __init__(self, grading: Grading, grade_band: int):
+        """
+        Create a BulletList object with fixed structure from the provided Portfolio Configuration Pydantic models
+
+        :param grading: Pydantic ``Grading`` Model containing ``[grading]`` configuration from the TOML configuration file
+        :param grade_band: Which Portfolio Grade Level to generate the bullet-point list for
+        """
+        super().__init__(label=f'📊 [bold blue]Portfolio Bonus Marks Information[/]', highlight=True)
+
+        # self.add(f'A [bold green]{grading.portfolio_grade_labels[grade_band]} Portfolio[/] will be awarded if [bold blue]ALL[/] the requirements as set out in the [bold blue]Minimum Requirements Table[/] below are met')
+        # self.add(f'A [bold green]{grading.portfolio_grade_labels[grade_band]} Portfolio[/] will result in a [bold blue]Portfolio Base Grade[/] of {grading.grade_bands[grade_band]}')
+
+        # bonus_list = self.add('Portfolio [bold blue]Bonus[/] Marks')
+        if grade_band in grading.bonus_thresholds:
+            threshold = grading.bonus_thresholds[grade_band]
+            grade_jump = grading.grade_jumps[grade_band]
+            max_non_jump_bonus = grading.max_non_jump_bonus[grade_band]
+            self.add('Weightings will be allocated as per the [bold blue]Bonus Weights Table[/] below')
+            self.add('These weightings will be summed to determine a [bold blue]summed weight[/]')
+            self.add(f'[bold cyan]Bonus Threshold:[/] The [bold blue]summed weight[/] must [bold]exceed {threshold}[/] to earn a grade jump of [bold green]+{grade_jump}[/] marks')
+            scale_list = self.add('Mapping of [bold blue]summed weight[/] to [bold blue]Bonus Marks[/]')
+            scale_list.add(f'[bold blue]Summed Weight[/] <= {threshold} will be scaled such that a [bold blue]summed weight[/] of 0 maps to 0 [bold]Bonus Marks[/] and a [bold blue]summed weight[/] of {threshold} maps to {max_non_jump_bonus} [bold blue]Bonus Marks[/]')
+            scale_list.add(f'[bold blue]Summed Weight[/] > {threshold} will be scaled using the same linear scale for ([bold blue]Summed Weight[/] <= {threshold}) where a [bold blue]summed weight[/] of {threshold + 1} maps to {grade_jump} [bold blue]Bonus Marks[/]')
+
+        else:
+            self.add('Marks will be allocated as per the [bold blue]Bonus Weights Table[/] below')
+            self.add('These marks will be summed to determine a [bold blue]raw Bonus mark[/]')
+
+        self.add(f'Bonus Marks will be capped/restricted to the range [{grading.min_bonus_marks}, {grading.max_bonus_marks}]')
+
+
 class _BonusPointsTable(MarkTable):
     """
     Subclass of MarkTable to auto-construct and populate a Mark Table for Bonus Points earnt for each assessment and grade at the nominated grade_level using
@@ -106,7 +122,7 @@ class _BonusPointsTable(MarkTable):
         all_assessment_results: list[int] = sorted({key for rubric in has_bonus.values() for key in rubric.bonus_weights.get(grade_band, {}).keys()})
 
         # ── Table and Columns created by MarkTable constructor ────────────────
-        super().__init__(title=f'💰 Bonus Points Table ({grading.portfolio_grade_labels[grade_band]} Portfolio) — Points earnt per Assessment Result',
+        super().__init__(title=f'💰 Bonus Weights Table ({grading.portfolio_grade_labels[grade_band]} Portfolio) — Points earnt per Assessment Result',
                          grade_columns=[grading.assessment_grade_labels[r] for r in all_assessment_results])
 
         # ── Add data as rows to table ─────────────────────────────────────────
@@ -135,10 +151,12 @@ class PortfolioGradesSummary(Group):
                             ``[grading]`` configuration from the TOML configuration file
         :param grade_band: Which Portfolio Grade Level to generate the bullet-point list for
         """
-        super().__init__(SectionRule(f'[bold green]{grading.portfolio_grade_labels[grade_band]}[/] (≥ {grading.grade_bands[grade_band]} marks) Portfolio Configuration'),
-                         _PortfolioGradeRules(grading, grade_band),
+        super().__init__(UnderlinedHeader(f'{grading.portfolio_grade_labels[grade_band]} (≥ {grading.grade_bands[grade_band]} marks) Portfolio Configuration', style='bold green'),
+                         _PortfolioBaseGradeRules(grading, grade_band),
                          '',
                          _RequirementsTable(grading, assessments, grade_band),
+                         '',
+                         _PortfolioBonusMarkRules(grading, grade_band),
                          '',
                          _BonusPointsTable(grading, assessments, grade_band),
                          **kwargs)
