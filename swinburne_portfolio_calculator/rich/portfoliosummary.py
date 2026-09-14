@@ -6,7 +6,7 @@ from rich.table import Table
 from rich import box
 
 # Import swinburne_portfolio_calculator.configs sub-module classes
-from swinburne_portfolio_calculator.configs import Unit, Grading, FreeSpin
+from ..configs import Unit, Grading, FreeSpin
 
 
 class PortfolioSummary(Table):

@@ -1,0 +1,17 @@
+/* ── CSS Style Sheet for Textual Configuration Viewer App ─────────────────
+
+   Forces styling to ensure that the display looks good
+   ─────────────────────────────────────────────────────────────────────────
+ */
+
+/* Force the Swinburne Banner to always take up nine rows */
+#banner { height: 9; min-height: 9; }
+
+/* Force the TabbedContent Widget to fill the rest of the screen */
+#tabs   { height: 1fr; }
+
+/* Force each tab pane to fill the TabbedContent frame, and apply some padding */
+TabPane {
+    height: 1fr;
+    padding: 1 2;
+}

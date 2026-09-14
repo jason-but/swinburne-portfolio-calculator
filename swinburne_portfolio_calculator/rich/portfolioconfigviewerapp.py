@@ -11,7 +11,7 @@ from textual.containers import VerticalScroll
 from textual.widgets import TabbedContent, TabPane, Footer, Static
 
 from swinburne_portfolio_calculator import PortfolioConfig
-from . import SwinburnePanel, PortfolioSummary, CanvasSummary, FailGradeSummary, PortfolioGradesSummary
+from . import SwinburnePanel, PortfolioSummary, CanvasSummary, PortfolioGradesSummary, FailGradeSummary, PortfolioConfigDump
 
 
 # ── Module-level widget factories ─────────────────────────────────────────────
@@ -64,7 +64,7 @@ def run_portfolio_viewer_app(config_file: pathlib.Path, portfolio: PortfolioConf
                                        for grade_band in reversed(range(1, len(portfolio.grading.grade_bands)))
                                        ] +
                                       [_StaticTab(FailGradeSummary(grading=portfolio.grading, assessments=portfolio.assessments)),
-                                       _StaticTab(Pretty(portfolio))
+                                       _StaticTab(PortfolioConfigDump(portfolio))
                                        ])
 
     # Combine the Tab names and Tab contents into a single list
@@ -86,52 +86,8 @@ def run_portfolio_viewer_app(config_file: pathlib.Path, portfolio: PortfolioConf
 
         The application presents a Tabbed interface to segment the display for ease of reading
         """
-
-        CSS = """
-        Screen  { layout: vertical; }
-
-        #banner { height: 9; min-height: 9; padding: 0; }
-
-        #tabs   { height: 1fr; }
-
-        TabPane {
-            height: 1fr;
-            padding: 1 2;
-            overflow-y: auto;
-        }
-
-        Tabs > Tab {
-            background: $panel;
-            color: $text-muted;
-        }
-
-        Tabs > Tab.-active {
-            background: $accent;
-            color: $text;
-            text-style: none;
-        }
-
-        Tabs:focus > Tab.-active {
-            background: $primary;
-        }
-
-        .heading {
-            width: 100%;
-            height: auto;
-            margin-top: 1;
-            border-bottom: solid $accent;
-        }
-
-        .info {
-            width: 100%;
-            height: auto;
-            padding: 1 0;
-        }
-
-        .data     { width: 100%; margin: 0 0 1 0; }
-
-        #model-ta { width: 100%; height: 1fr; }
-        """
+        CSS_PATH = pathlib.Path(__file__).with_suffix('.css')
+        """Library file containing CSS for the Application"""
 
         BINDINGS = bindings
         """Install the key-bindings for the application"""

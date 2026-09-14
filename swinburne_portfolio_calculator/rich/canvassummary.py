@@ -8,7 +8,7 @@ from rich.tree import Tree
 from rich import box
 
 # Import swinburne_portfolio_calculator sub-module classes
-from swinburne_portfolio_calculator.configs import Canvas, FreeSpin, Grading, AssessmentRubric
+from ..configs import Canvas, FreeSpin, Grading, AssessmentRubric
 
 
 class _CanvasOtherAssessmentTable(Table):
