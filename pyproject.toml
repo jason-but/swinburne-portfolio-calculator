@@ -17,7 +17,7 @@ classifiers = [
 ]
 license = "MIT"
 license-files = ["LICEN[CS]E*"]
-dependencies = ["canvasapi", "openpyxl", "pydantic", "rich"]
+dependencies = ["canvasapi", "openpyxl", "pydantic", "rich", "textual"]
 
 [project.scripts]
 portfolio_chkconfig = "swinburne_portfolio_calculator.chkconfig:main"
