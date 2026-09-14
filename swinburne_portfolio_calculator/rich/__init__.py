@@ -16,6 +16,11 @@ from .portfoliogradesummary import PortfolioGradesSummary
 
 from .failgradesummary import FailGradeSummary
 
+from .portfolioconfigdump import PortfolioConfigDump
+
 from .portfolioconfigviewerapp import run_portfolio_viewer_app
 
-__all__ = ['SwinburnePanel', 'BulletList', 'SectionRule', 'UnderlinedHeader', 'MarkTable', 'PortfolioSummary', 'CanvasSummary', 'PortfolioGradesSummary', 'FailGradeSummary', 'run_portfolio_viewer_app']
+__all__ = ['SwinburnePanel', 'BulletList', 'SectionRule', 'UnderlinedHeader', 'MarkTable',  # Helper Widgets
+           'PortfolioSummary', 'CanvasSummary', 'PortfolioGradesSummary', 'FailGradeSummary', 'PortfolioConfigDump',  # Tab Content for Textual App
+           'run_portfolio_viewer_app'  # Textual App
+           ]

@@ -8,7 +8,7 @@ from rich.table import Table
 from rich import box
 
 # Import swinburne_portfolio_calculator sub-module classes
-from swinburne_portfolio_calculator.configs import Grading, AssessmentRubric
+from ..configs import Grading, AssessmentRubric
 from . import UnderlinedHeader, BulletList, MarkTable
 
 
