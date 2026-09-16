@@ -3,7 +3,6 @@
 import pathlib
 
 from rich.table import Table
-from rich.pretty import Pretty
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
