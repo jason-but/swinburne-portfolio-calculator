@@ -43,7 +43,7 @@ class LogLevelAction(argparse.Action):
 
 class ValidFileAction(argparse.Action):
     """
-    Validate that a CLI argument is an existing directory on the system, then store argument as type pathlib.Path
+    Validate that a CLI argument is an existing file on the system, then store argument as type pathlib.Path
 
     NOTE: This class is designed to be used for actioning a formatted parameter in the context of command-line argument parsing. When executed due to
     specification on the command line, the parameter name is appended to the "actions" list as a string
@@ -52,7 +52,7 @@ class ValidFileAction(argparse.Action):
         """
         Called when parameter/flag has been specified.
 
-        Validate that the provided path is either an existing directory, or its parent is an existing directory, otherwise fail parameter validation
+        Validate that the provided path is an existing file, otherwise fail parameter validation
 
         :param parser: ArgParse instance, used to send errors back to the parser.
         :param namespace: Current parsed parameters.
@@ -71,6 +71,58 @@ class ValidFileAction(argparse.Action):
         if not param.is_file(): parser.error(f'Validation failed: "{param}" is not a file')
 
         setattr(namespace, self.dest, param)
+
+
+class ValidExcelAction(argparse.Action):
+    """
+    Validate that a CLI argument is either an existing directory on the system, OR an existing directory and valid Excel Spreadsheet filename, then store
+    argument as a list containing ``[directory, filename]`` or `[directory]`` where ``directory`` is the validated path and ``filename`` is the validated
+    filename
+
+    NOTE: This class is designed to be used for actioning a formatted parameter in the context of command-line argument parsing. When executed due to
+    specification on the command line, the parameter name is appended to the "actions" list as a string
+    """
+    def __call__(self, parser, namespace, values, option_string=None):
+        """
+        Called when parameter/flag has been specified.
+
+        The parameter is allowed length one or two. The first value is a path, the second (optional) is a filename
+
+        Validate that the provided parameter path is an existing directory, otherwise fail parameter validation
+        Validate that the provided parameter filename is a valid filename and has a suffix ".xlsx", otherwise fail parameter validation
+
+        Store option as a list containing ``[directory, filename]`` or `[directory]`` where ``directory`` is the validated path and ``filename`` is the
+        validated filename
+
+        :param parser: ArgParse instance, used to send errors back to the parser.
+        :param namespace: Current parsed parameters.
+        :param values: Current option being parsed.
+        :param option_string: Actual option (e.g. --hint)
+        """
+        # Ensure that if parameter is provided, only 1 or 2 values are provided
+        if len(values) not in (1, 2): parser.error(f'{option_string} requires ONLY one or two parameters, a PATH and an optional FILENAME')
+
+        try:
+            directory = pathlib.Path(values[0]).resolve()
+        except Exception as e:
+            parser.error(f'Validation failed, could not resolve path "{values[0]}": {e}')
+
+        if not directory.exists(): parser.error(f'Validation failed: "{directory}" does not exist on the file system')
+
+        if not directory.is_dir(): parser.error(f'Validation failed: "{directory}" is a file, not a directory')
+
+        result: list[pathlib.Path | str] = [directory]
+
+        if len(values) == 2:
+            filename = values[1]
+
+            if pathlib.Path(filename).name != filename: parser.error(f'Validation failed: "{filename}" must not specify folders or directories')
+
+            if not filename.lower().endswith('.xlsx'): parser.error(f'Validation failed: "{filename}" must end with .xlsx')
+
+            result.append(filename)
+
+        setattr(namespace, self.dest, result)
 
 
 class PortfolioCalcArgParser(argparse.ArgumentParser):
@@ -136,6 +188,9 @@ class PortfolioCalcArgParser(argparse.ArgumentParser):
     def _arg_canvasapi_config(self) -> None:
         self._current_group.add_argument('canvasapi_config', action=ValidFileAction, help='Path to the TOML Configuration file containing your Canvas API Token')
 
+    def _arg_optional_canvasapi_config(self) -> None:
+        self._current_group.add_argument('-c', '--canvasapi_config', action=ValidFileAction, help='Path to the TOML Configuration file containing your Canvas API Token')
+
     def _arg_help(self):
         self._current_group.add_argument('-h', '--help', action='help', help='Show this help message and exit')
 
@@ -149,3 +204,20 @@ class PortfolioCalcArgParser(argparse.ArgumentParser):
 
     def _arg_no_display(self):
         self._current_group.add_argument('-n', '--no-display', action='store_true', help='Do not display Portfolio Configuration, only validate the TOML file')
+
+    def _arg_filter_students(self):
+        self._current_group.add_argument('-s', '--filter-students', nargs='+', metavar='ID', help=f'Only select specified students')
+
+    def _arg_filter_classes(self):
+        self._current_group.add_argument('-c', '--filter-classes', nargs='+', metavar='CLASS',
+                                         help=f'Only select students where CLASS is part of the Section Name ({self._BOLD_MAGENTA}NOTE:{self._RESET} If {self._BOLD_CYAN}--filter-students{self._RESET}) is also specified will select students that meet both conditions')
+
+    def _arg_select_offering(self):
+        self._current_group.add_argument('-o', '--select-offering', action='store_true', help='Select from all offerings of the Unit instead of the most recent')
+
+    def _arg_excel_path(self):
+        self._current_group.add_argument('-x', '--excel-path',action=ValidExcelAction, nargs='+', metavar=('PATH', 'FILENAME'),
+                                         help=f'Generate Excel Spreadsheet containing Portfolio results. {self._BOLD_CYAN}PATH{self._RESET} specifies the location to save the file. {self._BOLD_CYAN}FILENAME{self._RESET} specifies the filename (must end in ".xslx"). If not specified and filename will be created using the Unit Name in the Portfolio configuration file ({self._BOLD_MAGENTA}portfolio_config{self._RESET})')
+
+    def _arg_upload_canvas(self):
+        self._current_group.add_argument('-u', '--upload-canvas', action='store_true', help='Upload calculated Portfolio results back to Canvas Gradebook')
