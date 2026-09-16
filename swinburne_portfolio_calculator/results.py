@@ -22,7 +22,7 @@ import rich.console, rich.logging, rich.panel, rich.status, rich.spinner, rich.l
 import rich.prompt
 
 from swinburne_portfolio_calculator.portfoliolog import PortfolioLog
-from swinburne_portfolio_calculator.canvasclass import CanvasManager
+from swinburne_portfolio_calculator.canvasmanager import CanvasManager
 from swinburne_portfolio_calculator.calculator.studentresult import MarkType
 from swinburne_portfolio_calculator.rich import SwinburnePanel, SectionRule, UnderlinedHeader
 from .portfoliocalcargparser import PortfolioCalcArgParser
