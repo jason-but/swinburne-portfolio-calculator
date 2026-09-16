@@ -4,15 +4,28 @@ inspection of the Portfolio parameters and calculation process
 """
 import logging
 import sys
+import pathlib
 
 import rich.console
 import rich.table
+import rich.live
 
-# from swinburne_portfolio_calculator.argparse import *
-from swinburne_portfolio_calculator.portfoliolog import PortfolioLog
-from swinburne_portfolio_calculator.rich import SectionRule, SwinburnePanel, run_portfolio_viewer_app
-from swinburne_portfolio_calculator.configs import PortfolioConfig
+from .portfoliolog import PortfolioLog
+from .rich import SectionRule, AppStatus, SwinburnePanel, run_portfolio_viewer_app
+from .configs import PortfolioConfig, CanvasAPIConfig
 from .portfoliocalcargparser import PortfolioCalcArgParser
+from .canvasmanager import CanvasManager
+
+
+def _panel_table(config_file: pathlib.Path) -> rich.table.Table:
+    # Create and print the SwinburnePanel
+    panel_table = rich.table.Table(title='Swinburne Portfolio Configuration Validation', title_style="bold blue not italic", title_justify='left', box=None,
+                                   padding=(0, 1, 0, 0))
+    panel_table.add_column('')
+    panel_table.add_column('', min_width=40)
+    panel_table.add_row('[bold yellow]Filename:[/]', config_file.name)
+
+    return panel_table
 
 
 def main():
@@ -26,28 +39,53 @@ def main():
     try:
         # Configure and parse command line arguments
         args = PortfolioCalcArgParser(description=__doc__,
-                                      arglist=['Portfolio configuration:portfolio_config', 'Output:no_display', 'Extra functionality:help', 'Extra functionality:verbose', 'Extra functionality:version']
+                                      arglist=['Portfolio configuration:portfolio_config', 'Canvas:optional_canvasapi_config', 'Output:no_display', 'Extra functionality:help', 'Extra functionality:verbose', 'Extra functionality:version']
                                       ).parse_args()
 
         # Configure logging level
         logger.set_level(args.log_level)
 
         # Create and print the SwinburnePanel
-        panel_table = rich.table.Table(title='Swinburne Portfolio Configuration Validation', title_style="bold blue not italic", title_justify='left', box=None, padding=(0, 1, 0, 0))
-        panel_table.add_column('')
-        panel_table.add_column('', min_width=40)
-        panel_table.add_row('[bold yellow]Filename:[/]', args.portfolio_config.name)
-
-        console.print(SwinburnePanel(panel_table))
+        console.print(SwinburnePanel(_panel_table(args.portfolio_config)))
 
         # ── Load and validate configuration file ────────────────────────────────────────────
-        console.print(SectionRule(''))
+        console.print(SectionRule('⚙️ Validating Portfolio Configuration'))
 
         portfolio = PortfolioConfig.from_file(args.portfolio_config)
+        console.print(f' ✅ {args.portfolio_config.name}: Portfolio configuration validated')
 
-        # If we get here, the configuration file was successfully validated
-        console.print('✅ Portfolio configuration validated')
-        console.print()
+        # ── Optionally validate Canvas Configuration ────────────────────────────────────────
+        if args.canvasapi_config:
+            console.print(SectionRule(f'🌏 Validating Canvas Configuration'))
+
+            canvas_token = CanvasAPIConfig.from_file(args.canvasapi_config).canvas_token
+            console.print(f' ✅ {args.canvasapi_config.name}: Canvas Token configuration validated')
+
+            canvas = CanvasManager(str(portfolio.canvas.base_url), canvas_token, portfolio)
+
+            status = AppStatus('Fetching Canvas Unit Details...')
+            with rich.live.Live(status, console=console, refresh_per_second=10, transient=True):
+                # ── Select Unit ─────────────────────────────────────────────────────────────────
+                all_units = canvas.find_user_units(portfolio.unit.code)
+
+                logger.app_log.info(f'Selecting most recent offering of Unit')
+                canvas.select_unit(all_units[0])
+
+                console.print(f' 📚 Selected unit: {canvas.unit.name}')
+
+                # ── Validate Unit Assessments ───────────────────────────────────────────────────
+                status.change_text('Validating Portfolio Assessments are in Canvas Shell...')
+                canvas.validate_portfolio_assessments(assessment_names=portfolio.assessments.keys(),
+                                                      base_assessment_name=portfolio.canvas.portfolio_base_assignment,
+                                                      bonus_assessment_name=portfolio.canvas.portfolio_bonus_assignment,
+                                                      freespin_assessment_name=portfolio.freespin.canvas_name if portfolio.freespin.enabled else None)
+
+                if portfolio.freespin.enabled: console.print(f' ✅ Validated Free Spin Assessment ({portfolio.freespin.canvas_name})')
+                console.print(f' ✅ Validated all {len(portfolio.assessments)} Portfolio Assessments')
+                console.print(f' ✅ Validated Portfolio Base Marks Assessment ({portfolio.canvas.portfolio_base_assignment})')
+                console.print(f' ✅ Validated Portfolio Bonus Marks Assessment ({portfolio.canvas.portfolio_bonus_assignment})')
+
+        console.print(SectionRule(''))
 
         # ── Run interactive application to browse configuration ─────────────────────────────
         if not args.no_display:

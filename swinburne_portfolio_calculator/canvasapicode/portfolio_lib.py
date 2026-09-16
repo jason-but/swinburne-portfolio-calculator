@@ -1,5 +1,5 @@
 """
-portfolio_lib.py — Shared library for portfolio-based assessment calculation
+portfolio_lib.py — Shared library for calculator-based assessment calculation
 ============================================================================
 Provides
   PortfolioConfig      loads and validates a rubric TOML file
@@ -196,7 +196,7 @@ class PortfolioConfig:
 
 @dataclass
 class PortfolioResult:
-    """All computed fields for one student's portfolio."""
+    """All computed fields for one student's calculator."""
     scores: Dict[str, int]
     raw_base_eligibility: int
     freespin_eligibility: int
@@ -221,7 +221,7 @@ class PortfolioResult:
 
 class PortfolioCalculator:
     """
-    Compute portfolio base and bonus marks from a set of task grades.
+    Compute calculator base and bonus marks from a set of task grades.
     All logic is driven entirely by the loaded PortfolioConfig / TOML.
     """
 
