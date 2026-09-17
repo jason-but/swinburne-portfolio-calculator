@@ -26,3 +26,10 @@ portfolio_results = "swinburne_portfolio_calculator.results:main"
 [project.urls]
 Homepage = "https://github.com/jason-but/swinburne-portfolio-calculator"
 Issues = "https://github.com/jason-but/swinburne-portfolio-calculator/issues"
+
+[tool.setuptools.packages.find]
+where =   ["."]
+include = ["swinburne_portfolio_calculator*"]
+
+[tool.setuptools.package-data]
+"swinburne_portfolio_calculator" = ["**/*.css"]
