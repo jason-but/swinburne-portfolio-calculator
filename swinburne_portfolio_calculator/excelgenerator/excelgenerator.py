@@ -9,7 +9,7 @@ import pathlib
 from openpyxl import Workbook
 
 # Import swinburne_portfolio_calculator classes
-from ..configs import Unit, Grading
+from ..configs import Unit, FreeSpin, Grading
 from ..calculator import MarkType, AssessmentResult, StudentResult
 
 # Import Worksheet Generators from the excelgenerator submodule
@@ -23,7 +23,7 @@ class ExcelGenerator:
     """
     Constructs a multi-sheet XLSX spreadsheet containing all calculated Portfolio results
     """
-    def __init__(self, gradebook: dict[str, StudentResult], unit: Unit, canvas_name: str, grading: Grading, assessment_names: list[str]) -> None:
+    def __init__(self, gradebook: dict[str, StudentResult], unit: Unit, canvas_name: str, freespin: FreeSpin, grading: Grading, assessment_names: list[str]) -> None:
         """
         Create an Excel XLSX Spreadsheet containing the calculated Portfolio results in ``gradebook``
 
@@ -39,6 +39,7 @@ class ExcelGenerator:
         self._gradebook = gradebook
         self._unit = unit
         self._canvas_name = canvas_name
+        self._freespin = freespin
         self._grading = grading
         self._assessment_names = assessment_names
 
@@ -82,7 +83,7 @@ class ExcelGenerator:
         results_sheet.append_results(gradebook=self._gradebook, colour_rows=True)
         results_sheet.finalise_sheet()
 
-        details_sheet = DetailsSheet(workbook=workbook, title_prefix='', assessment_names=self._assessment_names, grading=self._grading)
+        details_sheet = DetailsSheet(workbook=workbook, title_prefix='', freespin=self._freespin, assessment_names=self._assessment_names, grading=self._grading)
         details_sheet.append_results(gradebook=self._gradebook)
         details_sheet.finalise_sheet()
 
@@ -97,7 +98,7 @@ class ExcelGenerator:
             results_sheet.append_results(gradebook=grade_groups[index], colour_rows=False)
             results_sheet.finalise_sheet()
 
-            details_sheet = DetailsSheet(workbook=workbook, title_prefix=label, assessment_names=self._assessment_names, grading=self._grading)
+            details_sheet = DetailsSheet(workbook=workbook, title_prefix=label, freespin=self._freespin, assessment_names=self._assessment_names, grading=self._grading)
             details_sheet.append_results(gradebook=grade_groups[index])
             details_sheet.finalise_sheet()
 
@@ -118,7 +119,7 @@ class ExcelGenerator:
                 # This assessment needs to be on the Fail Details Worksheet
                 fail_assessment_names.append(name)
 
-            details_sheet = DetailsSheet(workbook=workbook, title_prefix='Fail', assessment_names=fail_assessment_names, grading=self._grading)
+            details_sheet = DetailsSheet(workbook=workbook, title_prefix='Fail', freespin=self._freespin, assessment_names=fail_assessment_names, grading=self._grading)
             details_sheet.append_results(grade_groups[0])
             details_sheet.finalise_sheet()
 

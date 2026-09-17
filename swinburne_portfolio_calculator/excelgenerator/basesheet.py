@@ -8,7 +8,7 @@ from typing import Any
 # Import openpyxl Libraries
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
-from openpyxl.styles import PatternFill, Font, Alignment
+from openpyxl.styles import PatternFill, Font, Alignment, Color
 from openpyxl.utils import get_column_letter
 
 
@@ -25,7 +25,10 @@ class BaseSheet:
                                           }
     """Internal dictionary mapping a string descriptor to a PatternFill object to define cell formatting"""
 
-    _CELL_FONTS: dict[Any, Font] = {'header': Font(bold=True, size=12)}
+    _CELL_FONTS: dict[Any, Font] = {'header': Font(bold=True, size=12),
+                                    'green': Font(bold=True, italic=True, color="548235"),
+                                    'red': Font(bold=True, italic=True, color="c00000")
+                                    }
     """Internal dictionary mapping a string descriptor to a Font object to define cell text formatting"""
 
     def __init__(self, workbook: Workbook, sheet_name: str, headers: list[str], alignment_rules: dict[Alignment, list[int]]):
