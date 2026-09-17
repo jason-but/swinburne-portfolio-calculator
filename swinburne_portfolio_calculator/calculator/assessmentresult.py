@@ -59,7 +59,7 @@ class AssessmentResult(BaseModel):
         """
         return self.rubric.fail_points[self._rubric_index(mark_type)]
 
-    def bonus_points(self, base_band: ValidGrade, mark_type: MarkType) -> int:
+    def bonus_weight(self, base_band: ValidGrade, mark_type: MarkType) -> int:
         """
         :param base_band: Achieved Portfolio Base Grade Band. Bonus points are calculated for this Portfolio level
         :param mark_type: Mark type to calculate Bonus Points for this assessment

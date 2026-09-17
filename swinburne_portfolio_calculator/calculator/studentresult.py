@@ -119,28 +119,28 @@ class StudentResult(BaseModel):
         # A failing portfolio has no bonus marks
         if band == 0: return 0
 
-        # Calculate the student bonus points
-        bonus_points = sum(a.bonus_points(band, mark_type) for a in self.assessments)
-        self._log.debug(f'  Total Bonus Points: {bonus_points}')
+        # Calculate the student bonus weight
+        bonus_weight_sum = sum(a.bonus_weight(band, mark_type) for a in self.assessments)
+        self._log.debug(f'  Total Bonus Weight: {bonus_weight_sum}')
 
-        # Extract the bonus points threshold value for the student Portfolio
+        # Extract the bonus weight threshold value for the student Portfolio
         threshold = self.grading.bonus_thresholds.get(band, 0)
         self._log.debug(f'  Calculated Bonus Threshold: {threshold}')
 
-        # Threshold of zero means no scaling, Portfolio Bonus is equal to the sum of bonus points
+        # Threshold of zero means no scaling, Portfolio Bonus is equal to the sum of bonus weight
         if threshold > 0:
             def scale(n: int) -> int:
                 return math.floor(0.5 + n * (self.grading.grade_jumps[band] - 1) / threshold)
 
-            self._log.debug(f'  Need {threshold + 1} points for grade jump of {self.grading.grade_jumps[band]} points to next grade ({self.grading.portfolio_grade_labels[band + 1]})')
+            self._log.debug(f'  Need weight of {threshold + 1} for grade jump of {self.grading.grade_jumps[band]} points to next grade ({self.grading.portfolio_grade_labels[band + 1]})')
 
             # Bonus points calculation
             # If the threshold is not exceeded, need to scale range 0 <--> threshold to 0 <--> (grade_jump - 1)
             # If the threshold is exceeded, use the same scaling factor but with a bottom mapping of threshold + 1 --> grade_jump
-            bonus_points = scale(bonus_points) if bonus_points <= threshold else self.grading.grade_jumps[band] + scale(bonus_points - (threshold + 1))
-            self._log.debug(f'  Scaled Bonus Points: {bonus_points}')
+            bonus_weight_sum = scale(bonus_weight_sum) if bonus_weight_sum <= threshold else self.grading.grade_jumps[band] + scale(bonus_weight_sum - (threshold + 1))
+            self._log.debug(f'  Scaled Bonus Points: {bonus_weight_sum}')
 
-        return max(self.grading.min_bonus_marks, min(bonus_points, self.grading.max_bonus_marks))
+        return max(self.grading.min_bonus_marks, min(bonus_weight_sum, self.grading.max_bonus_marks))
 
     # ── Model Validators ──────────────────────────────────────────────────────
     @model_validator(mode='after')
