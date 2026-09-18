@@ -63,7 +63,7 @@ class BaseSheet:
         selected properties to the correct columns
 
         :param rules: Dictionary mapping a cell property to a list of columns that property should be applied to
-        :return: Dictionary mapping column number to the allocated property
+        :return:      Dictionary mapping column number to the allocated property
         """
         return {col: prop for prop, cols in rules.items() for col in cols}
 
@@ -75,7 +75,7 @@ class BaseSheet:
          - Calculate dictionary mapping column numbers to allocated ``Font``s and ``PatternFill``s
          - For each column, apply column alignment as stored in ``self._alignment_mapping`` as well as any allocated ``Font`` and ``PatternFill``
 
-        :param cell_contents: list of cell contents
+        :param cell_contents:   list of cell contents
         :param font_cell_rules: dictionary mapping a ``Font`` object to which columns that font should be applied to
         :param fill_cell_rules: dictionary mapping a ``PaternFill`` object to which columns that pattern fill should be applied to
         """
@@ -100,6 +100,8 @@ class BaseSheet:
         Finalise properties across the sheet including setting column widths AND applying an auto-filter to  all data in the sheet
 
         May not be perfect due to variable width fonts
+
+        :param tab_colour: Optional OpenPyXL Color instance indicating colour to set for the Worksheet Tab
         """
         self._log.info('  Setting column widths on sheet')
         for col in self.worksheet.columns:
