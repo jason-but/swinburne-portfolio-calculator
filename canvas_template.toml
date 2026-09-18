@@ -1,0 +1,7 @@
+# ── Canvas API Token Details ───────────────────────────────────────────────
+#
+# File containing your Canvas API Token to allow the portfolio calculator to
+# access Canvas and download/upload information on your behalf
+# ───────────────────────────────────────────────────────────────────────────
+# Generate your Canvas Token as per instructuctions and paste between the quotes below, then delete this line
+canvas_token = "paste-token-here"

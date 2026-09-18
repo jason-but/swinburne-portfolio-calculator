@@ -1,0 +1,199 @@
+# ── Portfolio Calculator TOML File Template ────────────────────────────────
+#
+# Use this file as a base for constructing the TOML file for your Unit
+# Instructions included below
+# ───────────────────────────────────────────────────────────────────────────
+
+# ── Unit configuration ─────────────────────────────────────────────────────
+[unit]
+# COMPULSORY: Code must be set to a string consisting of three letters and five numbers
+# IMPORTANT: This string is used when searching Canvas to locate your Canvas Shell
+code = "ABC12345"
+# COMPULSORY: name must be set to a string, used for display and information purposes only. Should be set to the Unit Name
+name = "Learning to use a Portfolio"
+
+# ── Canvas configuration ───────────────────────────────────────────────────
+[canvas]
+# COMPULSORY: The URL used to access Canvas. Should probably not change from the text below
+base_url                    = "https://swinburne.instructure.com"
+# COMPULSORY: The exact name of the Canvas Assignment where the calculated Portfolio Base Mark should be uploaded to
+portfolio_base_assignment   = "Base"
+# COMPULSORY: The exact name of the Canvas Assignment where the calculated Portfolio Bonus Makrs should be uploaded to
+portfolio_bonus_assignment  = "Bonus"
+
+# ── Grading configuration ──────────────────────────────────────────────────
+[grading]
+# COMPULSORY: List of integers specifying Portfolio Base Marks at each Portfolio Level
+# IMPORTANT:
+#   1) First number in list MUST be 0
+#   2) Numbers MUST be in incrementing order
+#   3) Last number MUST be equal to the MAXIMUM Portfolio Base Mark achievable
+# EXAMPLE: Example below for a Portfolio with a Max Base Mark of 80 and grades at P=50, C=60, D=70, and HD=80
+grade_bands              = [0, 50, 60, 70, 80]
+# COMPULSORY: List of strings indicating labels for each of the Portfolio Base Marks from the previous variable
+# IMPORTANT: List MUST be same length as grade_bands
+portfolio_grade_labels   = ["N", "P", "C", "D", "HD"]
+# COMPULSORY: List of string indicating grades for individual assessments in the Portfolio. Used to display grade in output of Calculator (spreadsheet and student application)
+# IMPORTANT:
+#   1) First element MUST be a string mapping to the display for a failed assessment
+#   2) List indexes begin at 0, index of string maps to grade in Canvas Gradebook (eg 0=N, 1=P, 2=C, etc.)
+#   3) Length MUST be equal to the maximum grade available across all assignments in Canvas
+# EXAMPLE: Example below for a Portfolio where at least one assessment has marks from 0 through to 6 (N, P, C, D, HD, HD+, HD++)
+assessment_grade_labels  = ["✖", "P", "C", "D", "HD", "HD+", "HD++"]
+# COMPULSORY: Same information as for assessment_grade_labels but this is reserved for Pass/Fail (or binary) assessments
+# IMPORTANT: List MUST only contain two elements, one string for a FAIL and one string for a PASS
+binary_assessment_labels = ["✖", "✔"]
+# COMPULSORY: List of integers specifying possible Portfolio Base Marks when a student FAILS the Portfolio. Student result will be set to the highest value in this list LESS than their pure calculated mark
+# IMPORTANT:
+#   1) First number in list MUST be 0
+#   2) Numbers MUST be in incrementing order
+#   3) Last number MUST be less than the Portfolio Base Mark for a PASS Portfolio
+# EXAMPLE: As used in TNE30024, any points lower than 20 are deemed as no attempt so a grade of 0 is awarded, then Fail Marks begin at 20 in steps of 5 up to 45
+fail_mark_bands          = [0, 20, 25, 30, 35, 40, 45]
+# COMPULSORY: Integer nominating the lowest allowed value for Portfolio Bonus Marks
+# IMPORTANT: It is possible to award negative bonus points (eg. with a Free Spin) so unless you want a student to get negative Bonus Marks, this should likely be set to 0
+min_bonus_marks          = 0
+# COMPULSORY: Integer nominating the highest allowd value for Portfolio Bonus Marks. Ensures that earnt points are capped to this value
+max_bonus_marks          = 15
+# OPTIONAL FIELD: In most cases you should not be using this
+#  The Calculator automatically sums the Bonus Weights at each level to determine a threshold Weight that when exceed will see the student Bonus Marks be set to
+#  push the student to the next Portfolio Grade Band. Example(With grade_bands above, the gap between C(60) and D(70) is 10, so when the student Bonus Weight sum
+#  exceeds the threshold, exactly 10 Bonus Marks are awarded to push the student grade from a base of 60 to (60 + 10) or 70.
+#  When the threshold is reached exactly but not exceeded, the calculator will set the Bonus Marks to exactly one less than the gap (10 - 1 = 9 Bonus Marks)
+#  If you have designed a Portfolio where this is not the case, you can set these directly as max_non_jumps as a dictionary mapping the Portfolio Base Grade
+#  (where 1=P, 2=C, etc.) maps to the point acquired when the threshold is met but not exceeded.
+#  - No value is necessary for 0(N) as there are no Bonus Marks for a failed Portfolio
+#  - No value is necessary for the maximum Portfolio Grade as there is no next level to achieve
+#  If NOT specified, the calculator will automatically set this using grade_bands above to one minus the difference at each level. Using the example of
+#  grade_bands = [0, 50, 60, 70, 80]. This automatic calculation is the equivalent to max_non_jump_bonus = {1 = 9, 2 = 9, 3 = 9) which means that if you reach
+#  but not exceed the threshold, that the Bonus Marks awarded for a Pass Portfolio is 9 (1 = 9), for a Credit Portfolio is 9 (2 = 9), and for a Distinction
+#  Portfolio is also 9 (3 = 9)
+#  Now imagine you design a Portfolio where Bonus Marks are awarded such that they only come from the range (0, 1, 2, 3, 4, 5, 10). This would say that when you
+#  exceed the threshold you score 10 Bonus Marks exactly, otherwise you score Bonus Marks in the range 0-1. This would be set up as:
+#  max_bonus_marks = 10
+#  max_non_jump_bonus = {1 = 5, 2 = 5, 3 = 5}
+# IMPORTANT: IF YOU ARE NOT DOING ANYTHING SPECIAL, DELETE THIS PARAMETER
+max_non_jump_bonus = {1 = 5, 2 = 5, 3 = 5}
+
+# ── Freespin configuration ─────────────────────────────────────────────────
+[freespin]
+# COMPULSORY: set to true if your Portfolio design supports the Free Spin Policy and to false if it does not
+enabled      = true
+# OPTIONAL: The exact name of the Canvas Assignment where the evidence is available that a student has already utilised their Free Spin in semester
+# IMPORTANT: If enabled is true, this parameter MUST be present. If enabled is false, this parameter MUST NOT be present.
+canvas_name  = "Free Spin Used Assignment"
+# OPTIONAL: display_name must be set to a string, used for display and information purposes only.
+# IMPORTANT: If enabled is true, this parameter MUST be present. If enabled is false, this parameter MUST NOT be present.
+display_name = "Freespin Used"
+
+# ── Assessments ────────────────────────────────────────────────────────────
+# The assessments section contains a separate block for each individual assignment in Canvas that is used in the Portfolio Calculation. The order of the
+# individual assessments in this section is partially important:
+#   1) The order is irrelevant in calculating the grades correctly
+#   2) The order is important in sorting columns in the spreadsheet and student UI tools
+#
+# Below are two examples, one for a Pass/Fail (binary) assessment, and one for a graded (more results than P/N) assessment. In both cases the assignment
+# parameters follow the same general rule. This comment provides general information on how to set up a block, detailed instructions in the two examples below
+#
+#  COMPULSORY: Each assessment is created as per the line below. The string following the period MUST match the Canvas Assignment name exactly
+#  [assessments."Canvas Name"]
+#  COMPULSORY: display_name must be set to a string, used for display and information purposes only.
+#  display_name      = "short name"
+#  OPTIONAL: IF your Portfolio Support a Free Spin, this parameter designates whether this particular assessment can be included in consideration for a Free Spin
+#  IMPORTANT: If enabled (in the [freespin] section) is set to true, this parameter MUST be present. If enabled is set to  false, this parameter MUST NOT be present.
+#  freespin_eligible = true/false
+#  COMPULSORY: A dictionary mapping the grade the student achieved for this assignment to the Portfolio Base Mark Level this result will CAP their Portfolio Result to:
+#  IMPORTANT:
+#     1) The highest grade for the assessment MUST always map to the highest Portfolio Base Level. If your Portfolio supports a HD, the highest mapping MUST
+#        always be 4
+#     2) The lowest grade for the assessment SHOULD map to 0 (N) IF this is a mandatory assessment. If this is an optional assessment (or an N does not result
+#        in a Fail overall), then this SHOULD map to the cap on the Portfolio Level achievable for not completing this assessment
+#  base_eligibility    = {0 = 0, 1 = 4}
+#  COMPULSORY: A dictionary mapping the grade the student achieved for this assignment to how many marks this assessment contributes to a final mark IF the
+#              student FAILS the Portfolio
+#  IMPORTANT:
+#     1) Across ALL assessments, the mapping for the minimum requirements to PASS the Portfolio should sum to 50
+#     2) Keys to this dictionary MUST be equal to the keys for the base_eligibity dictionary
+#  fail_points         = {0 = 0, 1 = 2}
+#  COMPULSORY:
+#     1) Define the Bonus Weights earnt for completion of this task at every Portfolio Base Mark for every Assessment Grade
+#     2) The string between assessments and bonus_weights MUST match the string nominated above when creating the assessment ([assessments."Canvas Name"])
+#  [assessments."Canvas name".bonus_weights]
+#  COMPULSORY: The bonus_weights subsection consists of multiple lines of the form b = {g0 = w0, g1 = w1, g2 = w2} where this must meet ALL the rules outlined below
+#     1) All values MUST be integers
+#     2) b specifies that this line applies WHEN the student scores a Portfolio Base Grade at this level. If b == 1, this line define Bonus Weights for a student
+#        who has achieved a PASS Portfolio
+#     3) There must be one line for each Portfolio grade level (apart from 0) as specified in grade_bands (in the [grading] section) above. For a Portfolio that
+#        supports a HD Base Mark, this means there are four REQUIRED values of b (1(P), 2(C), 3(D), 4(HD))
+#     4) The values g0, g1, ... map directly to the marks available for this assessment where g0 MUST be 0 (fail). You SHOULD put these values in incrementing
+#        order. A value may be skipped (eg 1 = {0 = 0, 2 = 2, 4 = 5} IF this assessment only supports results of N/C/D). You SHOULD NOT supply g values for
+#        any grades not achievable for this assessment
+#     5) The values w0, w1, ... map to the bonus weights achieved IF the student has a b Portfolio Level and achieved a grade of g for this assessment. In the
+#        example in the previous point, a student with a Pass Portfolio would achieve a weighting of 2 if they scored a C for this assessment and a weighting of
+#        5 if they achieved a D for this assessment
+#     6) Bonus Weights MAY attract a negative value if you deploy the Free Spin. The Free Spin allows a low scoring task to be excluded when calculating the
+#        Portfolio Base Mark. Students have already earnt a benefit, there should be a negative weighting then applied on the calculation of the Bonus Mark at
+#        the higher level
+#     7) Bonus Weights DO NOT MAP DIRECTLY TO BONUS MARKS, they are instead a relative weighting to determine how much harder a D result in one assessment is
+#        to achieve than a D result in another assessment. The Calculator uses the weights to determine RELATIVE performance to calculate the Bonus Marks
+
+# The following line indicates the start of the assessments block
+[assessments]
+
+  # ── Pass/Fail (Binary) Assessment Example ─────────────────────────────────
+  # This block is an example for an assignment in Canvas matching the name "Binary Assessment 1"
+  [assessments."Binary Assessment 1"]
+  # For display purposes, this assessment is called "Bin1"
+  display_name      = "Bin1"
+  # This assessment is potentially eligible to be part of the Free Spin calculation - NOTE this line is INVALID if your Portfolio does NOT support a Free Spin
+  freespin_eligible = true
+  # Binary tasks have two possible grades
+  #  - This example is a Pass Level Task (0 = 0: student fails if this is incomplete) in a Portfolio with a max level of HD (1 = 4: completion allows the maximum grade)
+  #  - If this was a C Level Task in a Portfolio where the max level is, you would set base_eligibility = {0 = 1, 1 = 3}
+  #    - 0 = 1, As a C level task this is not compulsory and so a fail should map to the level BELOW the level of the Task
+  #    - 1 = 3, Always maps to the maximum grade allowed in the Portfolio. As this is a Distinction Level max, set to 3
+  base_eligibility  = {0 = 0, 1 = 4}
+  # Binary tasks have two possible grades. Non completion (0) should always map to 0 marks, completion should give some marks. See instructions about ensuring
+  # that fail_points for a Minimum Passing Portfolio summing to 50
+  fail_points       = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  # Definition of start of the Bonus Weights subsection for this assessment
+  [assessments."Binary Assessment 1".bonus_weights]
+  # One line required for each Portfolio Level, P through HD. This example is a Pass Level Task and so there are no Bonus Weights for completing this task as it
+  # is a required task
+  # NOTE: If this was a C Level Task, there would be a Bonus Weight for a Pass Portfolio (1 = {0 = 0, 1 = 2} - This would allocate a weight of 2 if the student
+  #       completed this (C Level) Task but only ended up with a Pass Portfolio Overall. ALSO, as a C Level Task there would be no bonus weights for higher than
+  #       a Pass Portfolio
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+  4 = {0 = 0, 1 = 0}
+
+  # ── Graded Task Example ───────────────────────────────────────────────────
+  # This block is an example for an assignment in Canvas matching the name "Graded Assignment 1"
+  [assessments."Graded Assignment 1"]
+  # For display purposes, this assessment is called "Graded1"
+  display_name      = "Graded1"
+  # This assessment is NOT eligible to be part of the Free Spin calculation - NOTE this line is INVALID if your Portfolio does NOT support a Free Spin
+  freespin_eligible = false
+  # This example allows for this assessment to be graded as N/P/C/D only. Achieving any grade other than the maximum grade caps the Portfolio to the same level
+  # of the grade (0 = 0, 1 = 1, 2 = 2). The maximum grade should always map to the maximum Portfolio Level achievable
+  # NOTE: If some allowed grades are skipped (eg, allowed grades are N/P/D, this should be set to {0 = 0, 1 = 2, 3 = 4} as a Pass for this assessment should
+  #       cap the Portfolio to a Credit Level
+  base_eligibility  = {0 = 0, 1 = 1, 2 = 2, 3 = 4}
+  # Mapping of all grades for this assessment (N/P/C/D) to how many marks a student would get IF they Fail the Portfolio
+  fail_points       = {0 = 0, 1 = 4, 2 = 7, 3 = 10}
+  # Definition of start of the Bonus Weights subsection for this assessment
+  [assessments."Oral Defence - Labs 1-3".bonus_weights]
+  # One line required for each Portfolio Level, P through HD. At each line, one key for each possible grade for this assessment. This example allows assessment
+  # grades of N/P/D/C
+  # Student has PASS Portfolio. No bonus weights for an N or P result, bonus weights for a C or D result
+  1 = {0 = 0, 1 = 0, 2 = 3, 3 = 5}
+  # Student has CREDIT Portfolio. No bonus weights for an N result (would be fail anyway), negative weight for P result (only got C due to Free Spin so penalty
+  # on bonus weight), no bonus weight for a C result, bonus weight for a D result
+  2 = {0 = 0, 1 = -1, 2 = 0, 3 = 2}
+  # Student has DISTINCTION Portfolio. No bonus weights for an N result (would be fail anyway), negative weights for P or C result (only got D due to Free Spin
+  # so penalty on bonus weight), no bonus weight for a D result
+  3 = {0 = 0, 1 = -4, 2 = -2, 3 = 0}
+  # Student has HIGH DISTINCTION Portfolio. No bonus weights for an N result (would be fail anyway), negative weights for P, C or D result (only got D due to
+  # Free Spin so penalty on bonus weight), no bonus weight for a D result
+  4 = {0 = 0, 1 = -2, 2 = -1, 3 = 0}
