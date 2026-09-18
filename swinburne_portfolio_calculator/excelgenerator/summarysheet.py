@@ -138,7 +138,7 @@ class SummarySheet:
         """
         Add the Portfolio MetaData to the sheet
 
-        The MetaData label spans two cells, while the Value field spans three. This is to help ensure that long Unit names will fit in the spreadsheet
+        The MetaData label spans one cell, while the Value field spans four. This is to help ensure that long Unit names will fit in the spreadsheet
 
         :param start_row: The row number in the worksheet at which to insert the MetaData
         :param start_column: The column number in the worksheet at which to insert the MetaData

@@ -40,17 +40,26 @@ class DetailsSheet(BaseSheet):
                          alignment_rules={Alignment(): [1, 2], Alignment(horizontal='center'): list(range(3, self._assessments_column + len(assessment_names)))}
                          )
 
-    @staticmethod
-    def _assessment_fill(ar: AssessmentResult, mark_type: MarkType) -> str:
-        if ar.passed: return 'success'
-        return 'possible' if ar.adjusted_grade(mark_type) > 0 else 'fail'
+    # ── Private Methods ───────────────────────────────────────────────────────
+    def _assessment_fill(self, ar: AssessmentResult, mark_type: MarkType) -> PatternFill:
+        """
+        Given the outcome of a particular assessment and the ``MarkType`` we are generating the worksheet for, determine an appropriate ``PatternFill`` to use
+        to format the cell containing this result
 
+        :param ar:        Instance of ``AssessmentResult`` containing the student result for this assessment to determine Cell ``PatternFill`` to use
+        :param mark_type: Mark Type to use to determine student result and Cell ``PatternFill`` to use
+        :return:          ``PatternFill`` object to apply to this cell
+        """
+        if ar.passed: return self._CELL_FILL['success']
+        return self._CELL_FILL['possible'] if ar.adjusted_grade(mark_type) > 0 else self._CELL_FILL['fail']
+
+    # ── Public Methods ────────────────────────────────────────────────────────
     def append_results(self, gradebook: dict[str, StudentResult], mark_type: MarkType = MarkType.ACTUAL) -> None:
         """
         Add student results from the provided ``gradebook`` as rows to the Worksheet
 
         :param gradebook: Dictionary of Student Results mapping student ID to an instance of ``StudentResult``
-        :param mark_type: Mark Type to use for this result
+        :param mark_type: Mark Type to use for this populating the results sheet
         """
         for row, sr in enumerate(gradebook.values(), start=2):
             # Create data for the free spin column, empty list (no column) if Portfolio does not support a Free Spin
@@ -65,11 +74,9 @@ class DetailsSheet(BaseSheet):
             # Create list of assessment results to append to student information to create row
             assessment_results = [a.result(mark_type) for a in assessments]
 
-            # Determine which columns should be coloured as 'success' or 'fail'
-            fill_cell_rules: dict[PatternFill, list[int]] = {self._CELL_FILL[label]: columns
-                                                             for label in ('success', 'possible', 'fail')
-                                                             if (columns := [self._assessments_column + i for i, a in enumerate(assessments) if self._assessment_fill(a, mark_type) == label])
-                                                             }
+            # Determine which columns should be coloured as 'success', 'possible', or 'fail'
+            fill_cell_rules: dict[PatternFill, list[int]] = {}
+            for column, a in enumerate(assessments, start=self._assessments_column): fill_cell_rules.setdefault(self._assessment_fill(a, mark_type), []).append(column)
 
             # Add student data to Worksheet
             self.append_row(cell_contents=[sr.name, sr.student_id, sr.base[mark_type], sr.bonus[mark_type], f'=C{row}+D{row}'] + freespin_col + assessment_results,

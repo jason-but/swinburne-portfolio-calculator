@@ -18,8 +18,8 @@ class ResultsSheet(BaseSheet):
         """
         Create a worksheet within the provided workbook and initialise it with a header row and column alignment
 
-        :param workbook: The ``Workbook`` in which to create the sheet
-        :param title_prefix: String to prepend to "Results" as the name of the ``Worksheet``
+        :param workbook:            The ``Workbook`` in which to create the sheet
+        :param title_prefix:        String to prepend to "Results" as the name of the ``Worksheet``
         :param min_pass_base_grade: Total scores below this value result in a FAILED Portfolio - may result in applying a ``PatternFill`` of "fail" to that student row
         :param max_pass_base_grade: Total scores above this value result in a MAX-GRADE Portfolio - may result in applying a ``PatternFill`` of "fail" to that student row
         """
@@ -37,12 +37,12 @@ class ResultsSheet(BaseSheet):
         """
         Add student results from the provided ``gradebook`` as rows to the Worksheet
 
-        :param gradebook: Dictionary of Student Results mapping student ID to an instance of ``StudentResult``
+        :param gradebook:   Dictionary of Student Results mapping student ID to an instance of ``StudentResult``
         :param colour_rows: If ``True``, colour all rows of failing students and those whose total mark is at least the maximum Base Mark
         """
         for row, sr in enumerate(gradebook.values(), start=2):
             # Calculate student total grade
-            total = sr.base[MarkType.ACTUAL] + sr.bonus[MarkType.ACTUAL]
+            total = sr.total[MarkType.ACTUAL]
 
             # Determine which band the total grade is (0: FAIL(< self._min_pass_base_grade), 1: PASS, 2: MAX (>= self._max_pass_base_grade)
             band = (total >= self._min_pass_base_grade) + (total >= self._max_pass_base_grade)

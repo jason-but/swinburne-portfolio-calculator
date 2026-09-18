@@ -18,7 +18,7 @@ class FailResultsSheet(BaseSheet):
         """
         Create a worksheet within the provided workbook and initialise it with a header row and column alignment
 
-        :param workbook: The ``Workbook`` in which to create the sheet
+        :param workbook:     The ``Workbook`` in which to create the sheet
         :param title_prefix: String to prepend to "Results" as the name of the ``Worksheet``
         """
         # Call base class constructor with fixed column names and alignment
