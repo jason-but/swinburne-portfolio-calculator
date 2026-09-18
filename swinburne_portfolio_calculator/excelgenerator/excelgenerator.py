@@ -59,7 +59,7 @@ class ExcelGenerator:
 
         return {sid: sr for sid, sr in self._gradebook.items() if lower <= sr.total[MarkType.ACTUAL] and (upper is None or sr.total[MarkType.ACTUAL] < upper)}
 
-    def _add_results_and_details(self, workbook: Workbook, title_prefix: str,gradebook: dict[str, StudentResult], colour_rows: bool, tab_colour: Color | None = None) -> None:
+    def _add_results_and_details(self, workbook: Workbook, title_prefix: str, gradebook: dict[str, StudentResult], colour_rows: bool, tab_colour: Color | None = None) -> None:
         """
         Create paired ``ResultsSheet`` and ``DetailsSheet`` worksheets for the provided ``gradebook``
 
@@ -87,7 +87,7 @@ class ExcelGenerator:
         self._log.info(f'Generating Excel Spreadsheet')
         workbook = Workbook()
 
-        # Filter self._gradebook into smaller gradebooks at each grade band, also calculate the grade distribution
+        # Filter self._gradebook into smaller grade books at each grade band, also calculate the grade distribution
         grade_groups: dict[int, dict[str, StudentResult]] = {index: self._filter_by_band(index) for index in range(len(self._grading.grade_bands))}
         distribution: dict[str, int] = {self._grading.portfolio_grade_labels[index]: len(grade_groups[index]) for index in range(len(self._grading.grade_bands) - 1, -1, -1)}
         self._log.debug(f'  Grade Distribution: {distribution}')
@@ -101,15 +101,15 @@ class ExcelGenerator:
 
         # Loop backwards from the highest Grade Band to lowest
         for index in range(len(self._grading.grade_bands) - 1, 0, -1):
+            # Only add sheets if any students have results at this band
             if not grade_groups[index]: continue
 
-            label = self._grading.assessment_grade_labels[index]
-
             # Create Results and Details sheets for students at this Grade Band
-            self._add_results_and_details(workbook=workbook, title_prefix=label, gradebook=grade_groups[index], colour_rows=False, tab_colour=PortfolioLevelColours[index])
+            self._add_results_and_details(workbook=workbook, title_prefix=self._grading.assessment_grade_labels[index], gradebook=grade_groups[index],
+                                          colour_rows=False, tab_colour=PortfolioLevelColours[index])
 
         if grade_groups[0]:
-            # Create Possible Max sheet: Failing students who could achieve the maximum grade as a BEST_POSSIBLE score
+            # Create Possible Max sheet: Failing students who could achieve the maximum grade as their BEST_POSSIBLE score
             # Filter failing student gradebook to students whose BEST_POSSIBLE total score is in the highest grading band
             possible_max_gradebook = {sid: sr for sid, sr in grade_groups[0].items() if sr.total[MarkType.BEST_POSSIBLE] >= self._grading.grade_bands[-1]}
 
