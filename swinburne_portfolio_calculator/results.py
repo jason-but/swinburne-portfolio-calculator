@@ -106,12 +106,12 @@ def main():
         status = AppStatus('Swinburne Portfolio Calculator')
         with rich.live.Live(rich.console.Group(progress, status), console=console, refresh_per_second=10, transient=True) as live:
             # ── Step 3a: Download Student Details ───────────────────────────────────────────
-            status.update(f'Downloading Student details...')
+            status.change_text(f'Downloading Student details...')
             canvas.select_students(student_filter=args.filter_students, section_filter=args.filter_classes)
             console.print(f' 👨 {len(canvas.students)} students selected to calculate results for')
 
             # ── Step 3b: Download Portfolio Grades ──────────────────────────────────────────
-            status.update(f'Downloading Student grades...')
+            status.change_text(f'Downloading Student grades...')
             if rubric.freespin.enabled:
                 canvas.update_freespin_gradebook()
                 console.print(f' 🎁 {canvas.freespin_gradebook_str}')

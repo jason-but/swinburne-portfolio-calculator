@@ -79,17 +79,19 @@ class AssessmentResult(BaseModel):
         """:return: The name of the assessment for display purposes"""
         return self.rubric.display_name
 
+    def adjusted_grade(self, mark_type: MarkType) -> int:
+        return self._rubric_index(mark_type)
+
     def result(self, mark_type: MarkType) -> str:
         """
-        :param assessment_grade_labels: Dictionary mapping assessment grade to string label (from configuration TOML file)
         :param mark_type: Mark type to determine correct result string for this assessment
         :return: The assessment grade for this assessment as a string label or empty string if there is no submission
         """
         # Reflecting actual student submission, return empty string if not submitted
         if mark_type == MarkType.ACTUAL and self.grade is None: return '─'
 
-        # For all other scenarios, look up result string based on _rubric_index()
-        return self.labels[self._rubric_index(mark_type)]
+        # For all other scenarios, look up result string based on adjusted_grade()
+        return self.labels[self.adjusted_grade(mark_type)]
 
     def summary(self, mark_type: MarkType) -> str:
         """

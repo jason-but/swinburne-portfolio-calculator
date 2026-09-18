@@ -21,7 +21,8 @@ class BaseSheet:
     _CELL_FILL: dict[Any, PatternFill] = {'none': PatternFill(),
                                           'header': PatternFill("solid", fgColor="d9d9d9"),
                                           'fail': PatternFill("solid", fgColor="f4b084"),
-                                          'success': PatternFill("solid", fgColor="a9d08e")
+                                          'success': PatternFill("solid", fgColor="a9d08e"),
+                                          'possible': PatternFill("solid", fgColor="92cddc")
                                           }
     """Internal dictionary mapping a string descriptor to a PatternFill object to define cell formatting"""
 
@@ -94,7 +95,7 @@ class BaseSheet:
             if col in fill_mapping: cell.fill = fill_mapping[col]
             if col in font_mapping: cell.font = font_mapping[col]
 
-    def finalise_sheet(self) -> None:
+    def finalise_sheet(self, tab_colour: Color | None = None) -> None:
         """
         Finalise properties across the sheet including setting column widths AND applying an auto-filter to  all data in the sheet
 
@@ -116,3 +117,8 @@ class BaseSheet:
         # Apply an auto-filter to all rows and columns that contain data
         self._log.info(f'  Applying auto-filter to {self._num_columns} columns and {self._num_rows} rows')
         self.worksheet.auto_filter.ref = f"A1:{get_column_letter(self._num_columns)}{self._num_rows}"
+
+        # If specified, set the worksheet Tab Colour
+        if tab_colour:
+            self._log.info(f'  Setting sheet tab colour RGB(#{tab_colour.rgb})')
+            self.worksheet.sheet_properties.tabColor = tab_colour.rgb

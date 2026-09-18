@@ -13,6 +13,7 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 
 # Import swinburne_portfolio_calculator classes
 from ..configs import Unit
+from .portfoliolevelcolours import PortfolioLevelColours
 
 
 class SummarySheet:
@@ -48,11 +49,11 @@ class SummarySheet:
     """Internal dictionary mapping a string descriptor to a Font object to define cell formatting for the Grade Distribution Table Cells"""
     _GRADE_FILL = {'title': PatternFill(patternType='solid', fgColor='1F4E78'),
                    'headers': PatternFill(patternType='solid', fgColor='4472C4'),
-                   'HD': PatternFill("solid", fgColor='70AD47'),
-                   'D':  PatternFill("solid", fgColor='A9D18E'),
-                   'C':  PatternFill("solid", fgColor='9DC3E6'),
-                   'P':  PatternFill("solid", fgColor='FFD966'),
-                   'N':  PatternFill("solid", fgColor='E06666'),
+                   'HD': PatternFill("solid", fgColor=PortfolioLevelColours[4]),
+                   'D':  PatternFill("solid", fgColor=PortfolioLevelColours[3]),
+                   'C':  PatternFill("solid", fgColor=PortfolioLevelColours[2]),
+                   'P':  PatternFill("solid", fgColor=PortfolioLevelColours[1]),
+                   'N':  PatternFill("solid", fgColor=PortfolioLevelColours[0]),
                    }
     """Internal dictionary mapping a string descriptor to a PatternFill object to define cell formatting for the Grade Distribution Table Cells"""
     _GRADE_ALIGN: dict[str, Alignment] = {'title': Alignment(horizontal="center"),
