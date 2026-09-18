@@ -65,7 +65,7 @@ def main():
         # ── Step 1: Load configuration files ────────────────────────────────────────────────
         console.print(SectionRule(f'⚙️ Loading Portfolio Configuration Files '))
 
-        rubric = PortfolioConfig.from_file(args.portfolio_config)
+        portfolio: PortfolioConfig = PortfolioConfig.from_file(args.portfolio_config)
         console.print(f' ✅ {args.portfolio_config.name}: Portfolio configuration validated')
 
         canvas_token = CanvasAPIConfig.from_file(args.canvasapi_config).canvas_token
@@ -73,11 +73,11 @@ def main():
 
         # ── Step 2: Validate Canvas Unit ────────────────────────────────────────────────────
         console.print(SectionRule(f'🌏 Validating Canvas Unit'))
-        canvas = CanvasManager(str(rubric.canvas.base_url), canvas_token, rubric)
+        canvas = CanvasManager(canvas_url=str(portfolio.canvas.base_url), token=canvas_token)
 
         # ── Step 2a: Select Unit ────────────────────────────────────────────────────────────
         with rich.live.Live(AppStatus('Fetching Canvas Unit Details...'), console=console, refresh_per_second=10, transient=True):
-            all_units = canvas.find_user_units(rubric.unit.code)
+            all_units = canvas.find_user_units(portfolio.unit.code)
 
         if args.select_offering:
             canvas.select_unit(ListPrompt.ask(prompt=f'Enter a number between [b]1[/b] and [b]{len(all_units)}[/b]', choices=all_units) if len(all_units) > 1 else all_units[0])
@@ -89,15 +89,15 @@ def main():
 
         # ── Step 2b: Validate Unit Assessments ──────────────────────────────────────────────
         with rich.live.Live(AppStatus('Validating Portfolio Assessments are in Canvas Shell...'), console=console, refresh_per_second=10, transient=True) as live:
-            canvas.validate_portfolio_assessments(assessment_names=rubric.assessments.keys(),
-                                                  base_assessment_name=rubric.canvas.portfolio_base_assignment,
-                                                  bonus_assessment_name=rubric.canvas.portfolio_bonus_assignment,
-                                                  freespin_assessment_name=rubric.freespin.canvas_name if rubric.freespin.enabled else None)
+            canvas.validate_portfolio_assessments(assessment_names=portfolio.assessments.keys(),
+                                                  base_assessment_name=portfolio.canvas.portfolio_base_assignment,
+                                                  bonus_assessment_name=portfolio.canvas.portfolio_bonus_assignment,
+                                                  freespin_assessment_name=portfolio.freespin.canvas_name if portfolio.freespin.enabled else None)
 
-            if rubric.freespin.enabled: console.print(f' ✅ Validated Free Spin Assessment ({rubric.freespin.canvas_name})')
-            console.print(f' ✅ Validated all {len(rubric.assessments)} Portfolio Assessments')
-            console.print(f' ✅ Validated Portfolio Base Marks Assessment ({rubric.canvas.portfolio_base_assignment})')
-            console.print(f' ✅ Validated Portfolio Bonus Marks Assessment ({rubric.canvas.portfolio_bonus_assignment})')
+            if portfolio.freespin.enabled: console.print(f' ✅ Validated Free Spin Assessment ({portfolio.freespin.canvas_name})')
+            console.print(f' ✅ Validated all {len(portfolio.assessments)} Portfolio Assessments')
+            console.print(f' ✅ Validated Portfolio Base Marks Assessment ({portfolio.canvas.portfolio_base_assignment})')
+            console.print(f' ✅ Validated Portfolio Bonus Marks Assessment ({portfolio.canvas.portfolio_bonus_assignment})')
 
         # ── Step 3: Download Gradebook ──────────────────────────────────────────────────────
         console.print(SectionRule('💯 Downloading Canvas Gradebook'))
@@ -112,7 +112,7 @@ def main():
 
             # ── Step 3b: Download Portfolio Grades ──────────────────────────────────────────
             status.change_text(f'Downloading Student grades...')
-            if rubric.freespin.enabled:
+            if portfolio.freespin.enabled:
                 canvas.update_freespin_gradebook()
                 console.print(f' 🎁 {canvas.freespin_gradebook_str}')
 
@@ -133,14 +133,14 @@ def main():
                 gradebook[canvas.students[s1].sis_user_id] = StudentResult(name=canvas.students[s1].sortable_name,
                                                                            student_id=canvas.students[s1].sis_user_id,
                                                                            sid=canvas.students[s1].id,
-                                                                           freespin_config=rubric.freespin,
-                                                                           grading=rubric.grading,
+                                                                           freespin_config=portfolio.freespin,
+                                                                           grading=portfolio.grading,
                                                                            freespin_used=canvas.freespin_gradebook[s1],
                                                                            assessments=[AssessmentResult(rubric=assessment,
                                                                                                          grade=canvas.portfolio_gradebook[s1][canvas_name],
-                                                                                                         labels=rubric.grading.binary_assessment_labels
-                                                                                                         if len(assessment.base_eligibility) == 2 else rubric.grading.assessment_grade_labels)
-                                                                                        for canvas_name, assessment in rubric.assessments.items()]
+                                                                                                         labels=portfolio.grading.binary_assessment_labels
+                                                                                                         if len(assessment.base_eligibility) == 2 else portfolio.grading.assessment_grade_labels)
+                                                                                        for canvas_name, assessment in portfolio.assessments.items()]
                                                                            )
             except (ValidationError, KeyError, TypeError) as e:
                 pass
@@ -149,7 +149,7 @@ def main():
         #  - Outer loop creates a list of tuples addressing [grade_label, grade_for_band, grade_for_next_band] (where grade_for_next_band is None if there is no next Band)
         #  - Comprehension maps grade_label to count of total results in gradebook within the bands
         results_summary = [f'{label}({sum((lower <= value.total[MarkType.ACTUAL] < upper if upper is not None else lower <= value.total[MarkType.ACTUAL]) for value in gradebook.values())})'
-                           for label, lower, upper in zip(rubric.grading.portfolio_grade_labels, rubric.grading.grade_bands, [*rubric.grading.grade_bands[1:], None])
+                           for label, lower, upper in zip(portfolio.grading.portfolio_grade_labels, portfolio.grading.grade_bands, [*portfolio.grading.grade_bands[1:], None])
                            ]
         console.print(f' 📊 Portfolio Results Summary: {', '.join(results_summary)}')
 
@@ -157,9 +157,9 @@ def main():
         if args.excel_path or args.upload_canvas: console.print(SectionRule('📈 Output Results'))
 
         if args.excel_path:
-            output_filename: pathlib.Path = args.excel_path[0] / (args.excel_path[1] if len(args.excel_path) > 1 else f'{rubric.unit.code}_Portfolio.xlsx')
+            output_filename: pathlib.Path = args.excel_path[0] / (args.excel_path[1] if len(args.excel_path) > 1 else f'{portfolio.unit.code}_Portfolio.xlsx')
 
-            excel = ExcelGenerator(gradebook=gradebook, unit=rubric.unit, canvas_name=canvas.unit.name, freespin=rubric.freespin, grading=rubric.grading, assessment_names=[a.display_name for a in rubric.assessments.values()])
+            excel = ExcelGenerator(gradebook=gradebook, unit=portfolio.unit, canvas_name=canvas.unit.name, freespin=portfolio.freespin, grading=portfolio.grading, assessment_names=[a.display_name for a in portfolio.assessments.values()])
             excel.generate(output_filename)
 
             console.print(f' 📈 Generated Excel Spreadsheet: {output_filename}')
@@ -193,11 +193,10 @@ def main():
         # New Formula = 10 + FLOOR(0.5 + (jump - 1) * (weight - (thresh + 1)) / thresh)
         #             = 10 + ROUND((jump - 1) * (weight - (thresh + 1)) / thresh)
 
-
     except Exception as e:
         if logger.app_log.isEnabledFor(logging.DEBUG):
             console.print_exception()
-        else:
-            console.print_exception()
+        # else:
+        #     console.print_exception()
         logger.app_log.error(e)
         sys.exit(1)

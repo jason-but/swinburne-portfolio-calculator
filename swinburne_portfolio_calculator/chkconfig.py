@@ -61,7 +61,7 @@ def main():
             canvas_token = CanvasAPIConfig.from_file(args.canvasapi_config).canvas_token
             console.print(f' ✅ {args.canvasapi_config.name}: Canvas Token configuration validated')
 
-            canvas = CanvasManager(str(portfolio.canvas.base_url), canvas_token, portfolio)
+            canvas = CanvasManager(canvas_url=str(portfolio.canvas.base_url), token=canvas_token)
 
             status = AppStatus('Fetching Canvas Unit Details...')
             with rich.live.Live(status, console=console, refresh_per_second=10, transient=True):

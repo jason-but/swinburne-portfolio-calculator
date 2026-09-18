@@ -6,10 +6,7 @@ import canvasapi
 import canvasapi.course
 import canvasapi.user
 import canvasapi.assignment
-from canvasapi.exceptions import (
-    CanvasException, BadRequest, InvalidAccessToken, Unauthorized, ResourceDoesNotExist,
-    RequiredFieldMissing, Forbidden, RateLimitExceeded, Conflict, UnprocessableEntity
-)
+from canvasapi.exceptions import CanvasException, BadRequest, InvalidAccessToken, Unauthorized, ResourceDoesNotExist, RequiredFieldMissing, Forbidden, RateLimitExceeded, Conflict, UnprocessableEntity
 
 from pydantic import ConfigDict, validate_call
 
@@ -63,7 +60,7 @@ class CanvasManager:
                     }
     """Variables that should be set to an empty dictionary when in this state"""
 
-    def __init__(self, canvas_url: str, token: str, rubric: PortfolioConfig):
+    def __init__(self, canvas_url: str, token: str):
         self._log = logging.getLogger('swinburne_portfolio_calculator.{self.__class__.__name__}')
 
         self._log.info(f'Connecting to Canvas at {canvas_url} with provided token')
@@ -73,8 +70,6 @@ class CanvasManager:
             self._log.info(f'Connected to Canvas as {self._user.name}')
         except InvalidAccessToken as e:
             raise CanvasManager.CanvasError(e) from None
-
-        self._rubric = rubric
 
         # Create internal variables to store downloaded information from Canvas
         self._units: list[canvasapi.course.Course] | None = None
