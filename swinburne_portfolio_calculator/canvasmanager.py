@@ -251,7 +251,7 @@ class CanvasManager:
         self._log.info(f'Downloading Free Spin Assessment results from {self.unit.name}')
 
         # Manual testing seems to indicate that 158 students is the limit at which there are too many students, so to be safe if we have >150 we need to get all students and skip any we don't want
-        for free_spin_sub in self._unit.get_multiple_submissions(student_ids=list(self._students.keys()) if len(self._students) <= 150 else 'all', assignment_ids=self._freespin_assignment.id):
+        for free_spin_sub in self._unit.get_multiple_submissions(student_ids=list(self._students.keys()) if len(self._students) <= 100 else 'all', assignment_ids=self._freespin_assignment.id):
             # User ID for submission not a valid student, likely "Test Student" in Canvas, ignore and move onto next
             if free_spin_sub.user_id not in self._students: continue
 
@@ -274,7 +274,7 @@ class CanvasManager:
         self._log.info(f'Downloading Portfolio Assessment results from {self.unit.name}')
 
         # Manual testing seems to indicate that 158 students is the limit at which there are too many students, so to be safe if we have >150 we need to get all students and skip any we don't want
-        for sub in self._unit.get_multiple_submissions(student_ids=list(self._students.keys()) if len(self._students) <= 150 else 'all', assignment_ids=self._portfolio_assignments.keys()):
+        for sub in self._unit.get_multiple_submissions(student_ids=list(self._students.keys()) if len(self._students) <= 100 else 'all', assignment_ids=self._portfolio_assignments.keys()):
             # User ID for submission not a valid student, likely "Test Student" in Canvas, ignore and move onto next
             if sub.user_id not in self._students: continue
 
