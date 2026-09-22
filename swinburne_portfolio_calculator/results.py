@@ -135,7 +135,7 @@ def main():
                                                                            sid=canvas.students[s1].id,
                                                                            freespin_config=portfolio.freespin,
                                                                            grading=portfolio.grading,
-                                                                           freespin_used=canvas.freespin_gradebook[s1],
+                                                                           freespin_used=canvas.freespin_gradebook[s1] if portfolio.freespin.enabled else False,
                                                                            assessments=[AssessmentResult(rubric=assessment,
                                                                                                          grade=canvas.portfolio_gradebook[s1][canvas_name],
                                                                                                          labels=portfolio.grading.binary_assessment_labels
