@@ -114,7 +114,7 @@ class ExcelGenerator:
             possible_max_gradebook = {sid: sr for sid, sr in grade_groups[0].items() if sr.total[MarkType.BEST_POSSIBLE] >= self._grading.grade_bands[-1]}
 
             if possible_max_gradebook:
-                possible_max_sheet = DetailsSheet(workbook=workbook, sheet_name=f'Possible {self._grading.assessment_grade_labels[-1]}', freespin=self._freespin,
+                possible_max_sheet = DetailsSheet(workbook=workbook, sheet_name=f'Possible {self._grading.portfolio_grade_labels[-1]}', freespin=self._freespin,
                                                   assessment_names=self._assessment_names, grading=self._grading)
                 possible_max_sheet.append_results(gradebook=possible_max_gradebook, mark_type=MarkType.BEST_POSSIBLE)
                 possible_max_sheet.finalise_sheet(tab_colour=PortfolioLevelColours[len(self._grading.grade_bands) - 1])
