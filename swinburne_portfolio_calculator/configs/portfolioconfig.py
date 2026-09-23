@@ -145,6 +145,72 @@ class PortfolioConfig(BaseModel):
         return self
 
     @model_validator(mode='after')
+    def _validate_special_cases(self) -> 'PortfolioConfig':
+        """
+        Validate consistency of ``special_cases`` between ``grading`` and each ``AssessmentRubric``:
+
+         a) If ``grading.special_cases`` is ``None``, no ``AssessmentRubric`` may define ``special_cases``
+         b) If ``grading.special_cases`` is defined, **all** ``AssessmentRubric`` instances **must** define ``special_cases``
+         c) If both are defined, each ``AssessmentRubric.special_cases`` must have exactly the same keys as ``grading.special_cases``
+
+        :return: The validated and updated PortfolioConfig instance
+        """
+        # As Model instances are copied around, the validator may be re-run. Return immediately to save re-calculations and any repeat logging
+        if self._validated: return self
+
+        if self.grading.special_cases is None:
+            # Portfolio does NOT support Special Cases, validate all assessments are similarly configured
+            self._log.debug('Portfolio does not support special cases: Validating no assessments are configured for special cases')
+
+            errors: list[InitErrorDetails] = [{'type': PydanticCustomError('invalid_value', 'Portfolio not configured to support Special Cases - "special_cases" field is invalid'),
+                                               'loc': ('assessments', index, 'special_cases',),
+                                               'input': assessment
+                                               } for index, assessment in self.assessments.items() if assessment.special_cases is not None]
+
+            if errors: raise ValidationError.from_exception_data(self.__class__.__name__, errors)
+
+            self._log.debug('  OK - No assessments configured with "special_cases"')
+            return self
+
+        # Portfolio supports Special Cases, validate all assessments are properly configured
+        portfolio_case_names = set(self.grading.special_cases.keys())
+        self._log.debug(f'Portfolio supports special_cases: Validating all assessments have special_cases fields with all keys in {list(portfolio_case_names)}')
+        errors: list[InitErrorDetails] = []
+
+        for special_case_name, assessment in self.assessments.items():
+            if assessment.special_cases is None:
+                # This assessment does not have the special_cases field defined when it should
+                errors.append({'type': PydanticCustomError('missing', 'Portfolio configured to support Special Cases - "special_cases" field is required'),
+                               'loc': ('assessments', special_case_name, 'special_cases'),
+                               'input': assessment,
+                               })
+
+            else:
+                # This assessment has special_cases defined, need to ensure special case names match exactly
+                assessment_case_names = set(assessment.special_cases.keys())
+
+                if assessment_case_names != portfolio_case_names:
+                    missing_names = portfolio_case_names - assessment_case_names
+                    extra_names = assessment_case_names - portfolio_case_names
+                    detail = ' | '.join(filter(None, [f'Missing "special_names" keys: {missing_names}' if missing_names else '',
+                                                      f'Unexpected "special_names" keys: {extra_names}' if extra_names else '']))
+
+                    errors.append({'type': PydanticCustomError('invalid_value',
+                                                               'Portfolio defines Special Case names as {expected_names} - all names must be provided for assessment ({error_str})',
+                                                               {'expected_names': list(portfolio_case_names), 'error_str': detail}
+                                                               ),
+                                   'loc': ('assessments', special_case_name, 'special_cases'),
+                                   'input': assessment.special_cases
+                                   })
+
+        if errors:
+            raise ValidationError.from_exception_data(self.__class__.__name__, errors)
+
+        self._log.debug('  OK - All assessments properly configured with "special_cases"')
+
+        return self
+
+    @model_validator(mode='after')
     def _logger(self) -> PortfolioConfig:
         """Does not perform any validation, logs the validated information"""
         # As Model instanced are copied around, the validator may be re-run. Return immediately to save re-calculations and any repeat logging
