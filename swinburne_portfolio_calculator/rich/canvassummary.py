@@ -82,7 +82,7 @@ class _CanvasPortfolioAssessmentTable(Table):
         # ── Add data as rows to table ─────────────────────────────────────────
         # Allowed grades includes all assessment grades possible for the listed assessment
         for name, rubric in assessments.items():
-            row = [name, rubric.display_name, ', '.join(grading.assessment_grade_labels[x] for x in rubric.base_eligibility),
+            row = [name, rubric.display_name, ', '.join(grading.binary_assessment_labels[x] if len(rubric.base_eligibility) == 2 else grading.assessment_grade_labels[x] for x in rubric.base_eligibility),
                    *([self.FREESPIN_ICON[rubric.freespin_eligible]] if freespin_enabled else []),
                    ]
             self.add_row(*row)

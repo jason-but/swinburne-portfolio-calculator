@@ -3,6 +3,7 @@ Provides the PortfolioGradesSummary class. A rich renderable that renders Portfo
 Portfolio Configuration file
 """
 # Import System Libraries
+from itertools import zip_longest
 from rich.console import Group
 from rich.table import Table
 from rich import box
@@ -63,7 +64,7 @@ class _RequirementsTable(Table):
         for name, rubric in assessments.items():
             min_result_for_band = min([grade for grade, band in rubric.base_eligibility.items() if band >= grade_band])
             if min_result_for_band > 0:
-                self.add_row(name, rubric.display_name, grading.assessment_grade_labels[min_result_for_band])
+                self.add_row(name, rubric.display_name, grading.binary_assessment_labels[min_result_for_band] if len(rubric.base_eligibility) == 2 else grading.assessment_grade_labels[min_result_for_band])
 
 
 class _PortfolioBonusMarkRules(BulletList):
@@ -115,15 +116,19 @@ class _BonusPointsTable(MarkTable):
                             ``[grading]`` configuration from the TOML configuration file
         :param grade_band: Which Portfolio Grade Level to generate the bullet-point list for
         """
-        # Filter assessments parameter to include only assessments where at lease one result will lead to bonus points at the nominated grade_band
+        # Filter assessments parameter to include only assessments where at least one result will lead to bonus points at the nominated grade_band
         # Caller responsibility to only create a table that will have bonus points - filtered results will contain at least one assessment
         has_bonus = {name: rubric for name, rubric in assessments.items() if any(v != 0 for v in rubric.bonus_weights.get(grade_band, {}).values())}
 
         all_assessment_results: list[int] = sorted({key for rubric in has_bonus.values() for key in rubric.bonus_weights.get(grade_band, {}).keys()})
 
+        column_labels: dict[int, str] = {r: a if a == b else (a or b) if not (a and b) else f'{a}/{b}'
+                                         for r, (a, b) in enumerate(zip_longest(grading.assessment_grade_labels, grading.binary_assessment_labels))}
+
         # ── Table and Columns created by MarkTable constructor ────────────────
         super().__init__(title=f'💰 Bonus Weights Table ({grading.portfolio_grade_labels[grade_band]} Portfolio) — Points earnt per Assessment Result',
-                         grade_columns=[grading.assessment_grade_labels[r] for r in all_assessment_results])
+                         # grade_columns=[grading.assessment_grade_labels[r] for r in all_assessment_results])
+                         grade_columns=[column_labels[r] for r in all_assessment_results])
 
         # ── Add data as rows to table ─────────────────────────────────────────
         for name, rubric in has_bonus.items():

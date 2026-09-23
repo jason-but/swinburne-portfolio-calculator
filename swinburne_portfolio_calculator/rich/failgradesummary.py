@@ -2,6 +2,7 @@
 Provides the FailGradeSummary class. A rich renderable that renders Portfolio Fail Grade calculation information of a Portfolio Configuration file
 """
 # Import System Libraries
+from itertools import zip_longest
 from rich.console import Group
 
 # Import swinburne_portfolio_calculator sub-module classes
@@ -44,9 +45,12 @@ class _FailMarkTable(MarkTable):
         """
         all_assessment_results: list[int] = sorted({key for rubric in assessments.values() for key in rubric.fail_points})
 
+        column_labels: dict[int, str] = {r: a if a == b else (a or b) if not (a and b) else f'{a}/{b}'
+                                         for r, (a, b) in enumerate(zip_longest(grading.assessment_grade_labels, grading.binary_assessment_labels))}
+
         # ── Table and Columns created by MarkTable constructor ────────────────
         super().__init__(title='❌ Fail Portfolio Base Grade Table — Marks earnt per Assessment Result',
-                         grade_columns=[grading.assessment_grade_labels[r] for r in all_assessment_results])
+                         grade_columns=[column_labels[r] for r in all_assessment_results])
 
         # ── Add data as rows to table ─────────────────────────────────────────
         for name, rubric in assessments.items():
