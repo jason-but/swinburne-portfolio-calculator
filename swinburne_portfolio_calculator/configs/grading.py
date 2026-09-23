@@ -5,7 +5,8 @@ Provides the Grading class. A Pydantic model that can parse and validate the [gr
 import logging
 from typing import ClassVar
 from itertools import pairwise
-from pydantic import BaseModel, Field, NonNegativeInt, PositiveInt, ConfigDict, ValidationInfo, field_validator, model_validator
+from pydantic import BaseModel, Field, NonNegativeInt, PositiveInt, ConfigDict, ValidationInfo, ValidationError, field_validator, model_validator
+from pydantic_core import PydanticCustomError, InitErrorDetails
 
 # Import swinburne_portfolio_calculator.configs sub-module classes
 from .pydantictypes import ValidGrade
@@ -39,6 +40,8 @@ class Grading(BaseModel):
     """Minimum bonus marks that can be attained"""
     max_bonus_marks: PositiveInt
     """Maximum bonus marks that can be attained"""
+    special_cases: dict[str, dict[str, NonNegativeInt]] | None = None
+    """Optional dictionary of special cases where grades are allocated differently to default rubric. Outer key represents case name, inner dictionary MUST contain two keys, matching `base` and `bonus` exactly"""
     bonus_thresholds: dict[ValidGrade, NonNegativeInt] = Field(default_factory=dict)
     """Dictionary mapping base eligibility grade to the number of points to exceed to earn ``grade_jumps`` bonus marks - calculated from assessment information in model_validator method of outer Pydantic model"""
 
@@ -77,5 +80,62 @@ class Grading(BaseModel):
         """Calculate the grade_jumps field as a dictionary mapping each grade band to the difference between the grade mark at that band and the next band"""
         self.grade_jumps = {base: b - a for base, (a, b) in enumerate(pairwise(self.grade_bands[1:]), start=1)}
         self._log.debug(f'Calculated "grade_jumps" field as {self.grade_jumps}')
+
+        return self
+
+    @model_validator(mode='after')
+    def _check_special_cases(self) -> Grading:
+        """
+        Validate that the special_cases field is either None or a dictionary that meets the following requirements:
+         - ``dict[str, dict[str, NonNegativeInt]]``
+         - Outer key is a string mapping the Special Case name
+         - Inner key MUST contain two keys, matching ``base`` and ``bonus`` exactly
+         - Inner value ``{'base': value}`` MUST map to a value within ``grade_bands``
+         - Inner value ``{'bonus': value}`` MUST be within range ``min_bonus_marks`` and ``max_bonus_marks``
+        """
+        if self.special_cases is None: return self
+
+        self._log.debug(f'Validating "special_cases" field with {len(self.special_cases)} entries')
+        # List of Pydantic errors to populate and raise
+        errors: list[InitErrorDetails] = []
+
+        for case_name, case_values in self.special_cases.items():
+            case_errors: list[InitErrorDetails] = []
+
+            # Each value must contain ONLY 'base' and 'bonus' keys in the dictionary
+            if set(case_values.keys()) != {'base', 'bonus'}:
+                case_errors.append({'type': PydanticCustomError('invalid_value',
+                                                                'Provided keys ({keys}) must contain exactly "base" and "bonus"',
+                                                                {'case_name': case_name, 'keys': str(set(case_values.keys()))}
+                                                                ),
+                                    'loc': (case_name,),
+                                    'input': case_values
+                                    })
+
+            # Validate 'base' value matches one of the grade_bands values
+            if 'base' in case_values and case_values['base'] not in self.grade_bands:
+                case_errors.append({'type': PydanticCustomError('invalid_value',
+                                                                'Provided value for "base" ({base_value}) must be one of grade_bands values {allowed}',
+                                                                {'base_value': case_values['base'], 'allowed': str(self.grade_bands)}
+                                                                ),
+                                    'loc': (case_name,),
+                                    'input': case_values
+                                    })
+
+            # Validate 'bonus' value is within [min_bonus_marks, max_bonus_marks] inclusive
+            if 'bonus' in case_values and not (self.min_bonus_marks <= case_values['bonus'] <= self.max_bonus_marks):
+                case_errors.append({'type': PydanticCustomError('invalid_value',
+                                                                'Provided value for "bonus" ({bonus_value}) must be in the range [{allowed}]',
+                                                                {'bonus_value': case_values['bonus'], 'allowed': f'{self.min_bonus_marks}, {self.max_bonus_marks}'}
+                                                                ),
+                                    'loc': (case_name,),
+                                    'input': case_values
+                                    })
+
+            if not case_errors: self._log.debug(f'  Validated special case {case_name}(base={case_values["base"]}, bonus={case_values["bonus"]})')
+
+            errors.extend(case_errors)
+
+        if errors: raise ValidationError.from_exception_data(self.__class__.__name__, errors)
 
         return self
