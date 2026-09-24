@@ -9,7 +9,7 @@ from rich import box
 from ..configs import Unit, Grading, FreeSpin
 
 
-class PortfolioSummary(Table):
+class PortfolioOverview(Table):
     """
     Subclass of Table to auto-construct and populate a summary table with the Portfolio configuration provided at the constructor
     """
