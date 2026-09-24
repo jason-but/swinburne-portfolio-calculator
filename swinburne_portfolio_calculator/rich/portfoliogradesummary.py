@@ -57,7 +57,7 @@ class _RequirementsTable(Table):
         super().__init__(title=f'✅ {grading.portfolio_grade_labels[grade_band]} Portfolio — Minimum Requirements Table', **kwargs)
 
         # ── Create Columns ────────────────────────────────────────────────────
-        for column_name in self.COLUMN_HEADERS:  self.add_column(column_name, no_wrap=True)
+        for column_name in self.COLUMN_HEADERS:  self.add_column(column_name, no_wrap=True, justify='center' if column_name == 'Assessment Result' else 'left')
 
         # ── Add data as rows to table ─────────────────────────────────────────
         # Only add rows where the assessment is required to achieve grade_band
@@ -80,10 +80,6 @@ class _PortfolioBonusMarkRules(BulletList):
         """
         super().__init__(label=f'📊 [bold blue]Portfolio Bonus Marks Information[/]', highlight=True)
 
-        # self.add(f'A [bold green]{grading.portfolio_grade_labels[grade_band]} Portfolio[/] will be awarded if [bold blue]ALL[/] the requirements as set out in the [bold blue]Minimum Requirements Table[/] below are met')
-        # self.add(f'A [bold green]{grading.portfolio_grade_labels[grade_band]} Portfolio[/] will result in a [bold blue]Portfolio Base Grade[/] of {grading.grade_bands[grade_band]}')
-
-        # bonus_list = self.add('Portfolio [bold blue]Bonus[/] Marks')
         if grade_band in grading.bonus_thresholds:
             threshold = grading.bonus_thresholds[grade_band]
             grade_jump = grading.grade_jumps[grade_band]
@@ -127,7 +123,6 @@ class _BonusPointsTable(MarkTable):
 
         # ── Table and Columns created by MarkTable constructor ────────────────
         super().__init__(title=f'💰 Bonus Weights Table ({grading.portfolio_grade_labels[grade_band]} Portfolio) — Points earnt per Assessment Result',
-                         # grade_columns=[grading.assessment_grade_labels[r] for r in all_assessment_results])
                          grade_columns=[column_labels[r] for r in all_assessment_results])
 
         # ── Add data as rows to table ─────────────────────────────────────────
