@@ -10,7 +10,7 @@ from textual.containers import VerticalScroll
 from textual.widgets import TabbedContent, TabPane, Footer, Static
 
 from swinburne_portfolio_calculator import PortfolioConfig
-from . import SwinburnePanel, PortfolioSummary, CanvasSummary, PortfolioGradesSummary, FailGradeSummary, PortfolioConfigDump
+from . import SwinburnePanel, PortfolioOverview, CanvasSummary, PortfolioGradesSummary, FailGradeSummary, SpecialCasesSummary, PortfolioConfigDump
 
 
 # ── Module-level widget factories ─────────────────────────────────────────────
@@ -49,22 +49,27 @@ def run_portfolio_viewer_app(config_file: pathlib.Path, portfolio: PortfolioConf
     :param config_file: Path pointing to the actual configuration file parsed
     :param portfolio: Pydantic ``PortfolioConfig`` Model containing all the configuration from the TOML configuration file
     """
+    has_special_cases = portfolio.grading.special_cases is not None
+
     # Determine the list of Tab Labels to be created by the app
-    tab_names: list[str] = (['Summary', 'Canvas'] +
+    tab_names: list[str] = (['Overview', 'Canvas'] +
                             [f'{portfolio.grading.portfolio_grade_labels[grade_band]} Portfolio' for grade_band in
                              reversed(range(1, len(portfolio.grading.grade_bands)))] +
-                            ['Fail Portfolio', 'Model'])
+                            ['Fail Portfolio'] +
+                            (['Special Cases'] if has_special_cases else []) +
+                            ['Model'])
 
     # Create the Rich Renderables to display within each Tab
-    tab_contents: list[_StaticTab] = ([_StaticTab(PortfolioSummary(unit=portfolio.unit, grading=portfolio.grading, freespin=portfolio.freespin)),
+    tab_contents: list[_StaticTab] = ([_StaticTab(PortfolioOverview(unit=portfolio.unit, grading=portfolio.grading, freespin=portfolio.freespin)),
                                        _StaticTab(CanvasSummary(canvas=portfolio.canvas, freespin=portfolio.freespin, grading=portfolio.grading, assessments=portfolio.assessments))
                                        ] +
                                       [_StaticTab(PortfolioGradesSummary(grading=portfolio.grading, assessments=portfolio.assessments, grade_band=grade_band))
                                        for grade_band in reversed(range(1, len(portfolio.grading.grade_bands)))
                                        ] +
-                                      [_StaticTab(FailGradeSummary(grading=portfolio.grading, assessments=portfolio.assessments)),
-                                       _StaticTab(PortfolioConfigDump(portfolio))
-                                       ])
+                                      [_StaticTab(FailGradeSummary(grading=portfolio.grading, assessments=portfolio.assessments))] +
+                                      ([_StaticTab(SpecialCasesSummary(grading=portfolio.grading, assessments=portfolio.assessments))] if has_special_cases else []) +
+                                      [_StaticTab(PortfolioConfigDump(portfolio))]
+                                      )
 
     # Combine the Tab names and Tab contents into a single list
     tab_details: list[tuple[str, _StaticTab]] = list(zip(tab_names, tab_contents))
