@@ -46,7 +46,7 @@ class _SpecialCaseAssessmentTable(Table):
             # Use binary labels for binary assessments (exactly 2 eligibility entries), otherwise use standard labels
             label = grading.binary_assessment_labels[grade] if len(rubric.base_eligibility) == 2 else grading.assessment_grade_labels[grade]
 
-            self.add_row(canvas_name, rubric.display_name, f'[bold {"red" if grade == 0 else "green"}]{label}[/]')
+            self.add_row(canvas_name, rubric.display_name, f'[bold {'red' if grade == 0 else 'green'}]{label}[/]')
 
 
 class _SpecialCaseMarkTable(Table):
