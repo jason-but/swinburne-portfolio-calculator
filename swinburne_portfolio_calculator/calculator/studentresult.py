@@ -43,12 +43,31 @@ class StudentResult(BaseModel):
     """Dictionary containing a summary list of student results"""
     reason: dict[MarkType, str] = Field(default_factory=dict)
     """Dictionary containing a list of all assessments that have resulted in the Portfolio Base Grade being capped for all three ``MarkType`` values"""
+    special_case: dict[MarkType, str | None] = Field(default_factory=dict)
+    """Dictionary mapping each ``MarkType`` to the name of the first matching Special Case that applies, or ``None`` if no Special Case applies"""
 
     # Class Logger
     _log: ClassVar[logging.Logger] = logging.getLogger(f'{__name__.rsplit('.', maxsplit=1)[0]}.{__qualname__}')
     """Private field containing the Class logger"""
 
     # ── Private Methods ───────────────────────────────────────────────────────
+    def _find_special_case(self, mark_type: MarkType) -> str | None:
+        """
+        Find the first Special Case name (as defined in ``self.grading.special_cases``) that applies to this student for the given mark type.
+
+        A Special Case applies when **ALL** assessments qualify for it, (every ``AssessmentResult.special_case()`` returns ``True`` for the given ``mark_type``
+        and ``case_name``)
+
+        Only the **first** matching special case is returned; subsequent matches are ignored.
+
+        :param mark_type: The ``MarkType`` to evaluate special case eligibility against
+        :return: The name of the first matching special case, or ``None`` if no special cases are configured or none apply
+        """
+        if self.grading.special_cases is None: return None
+
+        # generator returns a list/set of all case_names where all assessments match that special case. next() returns first of these, or None if none exist
+        return next((case_name for case_name in self.grading.special_cases if all(a.special_case(mark_type, case_name) for a in self.assessments)), None)
+
     def _calc_base_grade_band(self, mark_type: MarkType) -> ValidGrade:
         """
         Calculates the base grade band for a given mark type
@@ -153,24 +172,46 @@ class StudentResult(BaseModel):
         # Calculate the Base Grade Bands achieved by the student for all values of MarkType
         self._base_grade_bands = {mark_type: self._calc_base_grade_band(mark_type) for mark_type in MarkType}
 
-        # Calculate the Portfolio Base and Bonus marks achieved by the student for all values of MarkType
-        self.base = {mark_type: self._calc_base_grade(mark_type) for mark_type in MarkType}
-        self.bonus = {mark_type: self._calc_bonus(mark_type) for mark_type in MarkType}
+        # Determine the first matching Special Case (or None) for each MarkType
+        self.special_case = {mark_type: self._find_special_case(mark_type) for mark_type in MarkType}
+
+        # Calculate Portfolio Base marks - use Special Case value if one applies, otherwise use standard calculator
+        self.base = {mark_type: self.grading.special_cases[case_name]['base'] if (case_name := self.special_case[mark_type]) is not None else self._calc_base_grade(mark_type) for mark_type in MarkType}
+
+        # Calculate Portfolio Bonus marks - use Special Case value if one applies, otherwise use standard calculator
+        self.bonus = {mark_type: self.grading.special_cases[case_name]['bonus'] if (case_name := self.special_case[mark_type]) is not None else self._calc_bonus(mark_type) for mark_type in MarkType}
+
+        # Calculate Total marks for all values of MarkType
         self.total = {mark_type: self.base[mark_type] + self.bonus[mark_type] for mark_type in MarkType}
 
-        # Generate string of all assessment resulting in this student Failing the portfolio
+        # Generate string of all assessments resulting in this student Failing the portfolio
         self.missing = ', '.join(a.label for a in self.assessments if a.base_band(MarkType.ACTUAL) == 0)
 
         # Generate summary strings of all assessments and their results for this student for all values of MarkType
         self.summary = {mark_type: ', '.join([f'{a.label}({a.result(mark_type)})' for a in self.assessments]) for mark_type in MarkType}
 
         # Generate summary strings indicating all assessments that contributed to the students calculated Portfolio Base Mark for all values of MarkType
-        # self.reason = {mark_type: ', '.join([a.label for a in self.assessments if a.base_band(mark_type) == self._base_grade_bands[mark_type]]) for mark_type in MarkType}
-        self.reason = {mark_type: 'Maximum Base Grade Achieved' if (self._base_grade_bands[mark_type] == len(self.grading.grade_bands) - 1) else ', '.join([a.summary(mark_type) for a in self.assessments if a.base_band(mark_type) == self._base_grade_bands[mark_type]]) for mark_type in MarkType}
+        # - If a Special Case applies, string provides special case name
+        # - If the maximum base grade is achieved, string is 'Maximum Base Grade Achived'
+        # - Otherwise string is a list of all assessments that resulted in the capped base mark
+        self.reason = {
+            mark_type: (
+                f'Special Case: {case_name}'
+                if (case_name := self.special_case[mark_type]) is not None
+                else (
+                    'Maximum Base Grade Achieved' if self._base_grade_bands[mark_type] == len(self.grading.grade_bands) - 1
+                    else ', '.join(a.summary(mark_type) for a in self.assessments if a.base_band(mark_type) == self._base_grade_bands[mark_type])
+                )
+            ) for mark_type in MarkType
+        }
 
         self._log.info(f'StudentResult({self})')
 
         return self
 
     def find_assessment(self, display_name: str) -> AssessmentResult:
+        """
+        :param display_name: Name of the assessment to find
+        :return: The ``AssessmentResult`` instance for this student where the assessment label matches the provided display name
+        """
         return next((a for a in self.assessments if a.label == display_name))
