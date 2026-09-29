@@ -83,6 +83,15 @@ class AssessmentResult(BaseModel):
         """
         return self.rubric.bonus_weights[base_band][self.adjusted_grade(mark_type)]
 
+    def special_case(self, mark_type: MarkType, case_name: str) -> bool:
+        """
+        :param mark_type: Mark type to determine whether this assessment could result in the particular Special Case being met
+        :param case_name: Name of the Special Case from the Portfolio Configuration to check against
+        :return: True if the special case exists, and the student actually scored (or could score depending on ``mark_type``) the correct result that may qualify
+                 for that Special Case being met
+        """
+        return self.rubric.special_cases[case_name] == self.adjusted_grade(mark_type)
+
     def result(self, mark_type: MarkType) -> str:
         """
         :param mark_type: Mark type to determine correct result string for this assessment
