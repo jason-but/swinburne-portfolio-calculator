@@ -149,12 +149,12 @@ class StudentResult(BaseModel):
         # Threshold of zero means no scaling, Portfolio Bonus is equal to the sum of bonus weight
         if threshold > 0:
             def scale(n: int) -> int:
-                return math.floor(0.5 + n * (self.grading.grade_jumps[band] - 1) / threshold)
+                return math.floor(0.5 + n * (self.grading.max_non_jump_bonus[band]) / threshold)
 
             self._log.debug(f'  Need weight of {threshold + 1} for grade jump of {self.grading.grade_jumps[band]} points to next grade ({self.grading.portfolio_grade_labels[band + 1]})')
 
             # Bonus points calculation
-            # If the threshold is not exceeded, need to scale range 0 <--> threshold to 0 <--> (grade_jump - 1)
+            # If the threshold is not exceeded, need to scale range 0 <--> threshold to 0 <--> (max_non_jump_bonus - 1)
             # If the threshold is exceeded, use the same scaling factor but with a bottom mapping of threshold + 1 --> grade_jump
             bonus_weight_sum = scale(bonus_weight_sum) if bonus_weight_sum <= threshold else self.grading.grade_jumps[band] + scale(bonus_weight_sum - (threshold + 1))
             self._log.debug(f'  Scaled Bonus Points: {bonus_weight_sum}')
