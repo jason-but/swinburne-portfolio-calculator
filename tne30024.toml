@@ -1,326 +1,266 @@
-# ============================================================
-# TNE30024 Networking 1 — Portfolio Assessment Rubric
-# ============================================================
-# This file drives portfolio_lib.py and can be copied/modified
-# for any subject using the same portfolio-based assessment
-# scheme without changing any Python code.
+# ── TNE30024 Portfolio Calculator Configuration ────────────────────────────
 #
-# Grade scale used throughout:
-#   0 = X    (not submitted / failed task)
-#   1 = ✔    (pass-level completion)
-#   2 = C    (Credit)
-#   3 = D    (Distinction)
-#   4 = HD   (High Distinction)
-#   5 = HD+
-#   6 = HD++
-# ============================================================
+# Configuration Rubric for the Portfolio Calculator
+#
+# Drives:
+# - How to download information from Canvas
+# - How to calculate the Portfolio Base and Bonus Marks
+# - How to upload information back to Canvas
+# ───────────────────────────────────────────────────────────────────────────
 
+# ── Unit configuration ─────────────────────────────────────────────────────
 [unit]
-name       = "TNE30024 Networking 1"
-code       = "TNE30024"
-semester   = "2026-S1"
+code = "TNE30024"
+name = "Deploying Secure Engineering Applications Online"
 
+# ── Canvas configuration ───────────────────────────────────────────────────
 [canvas]
-# Update these each semester — everything else in this file stays stable
-base_url                    = "https://swinburne.instructure.com"
-course_id                   = 0          # set via CLI or here
-# Which Canvas assignments receive the calculated results
-portfolio_base_assignment   = "Portfolio Base"
-portfolio_bonus_assignment  = "Portfolio Bonus"
-# Regex to strip "(ID)" suffix from downloaded column headers
-strip_id_pattern            = '\\s*\\(\\d+\\)\\s*$'
+base_url                    = "https://swinburne.instructure.com" # Canvas base URL to access the Canvas API
+portfolio_base_assignment   = "Portfolio Base"                    # Canvas Assessment name where the calculated Portfolio Base Mark should be uploaded to
+portfolio_bonus_assignment  = "Portfolio Bonus"                   # Canvas Assessment name where the calculated Portfolio Bonus Marks should be uploaded to
 
-# ── Grade Bands ────────────────────────────────────────────────────────────
-# eligibility 0 = fail (mark computed from fail_points instead)
-# eligibility 1-4 = fixed base marks below
+# ── Grading configuration ──────────────────────────────────────────────────
 [grading]
-max_base_mark   = 80
-max_bonus_marks = 15
-# marks[i] = base mark for eligibility level i (i=0 is fail placeholder)
-eligibility_marks  = [0,  50, 60, 70, 80]
-eligibility_labels = ["N","P","C","D","HD"]
-
-# Fail marks (N): total fail_points maps to the nearest band (multiples of 5)
-fail_mark_bands = [0, 20, 25, 30, 35, 40, 45]  # 0 = <20 points
-
-# ── Freespin ───────────────────────────────────────────────────────────────
+grade_bands              = [0, 50, 60, 70, 80]                       # Map base mark eligibility cap to allocated Base Mark (0=N(placeholder replaced by fail mark, 1=P, 2=C, 3=D, 4=HD)
+portfolio_grade_labels   = ["N", "P", "C", "D", "HD"]                # Labels for Summarising Portfolio Base marks
+assessment_grade_labels  = ["✖", "P", "C", "D", "HD", "HD+", "HD++"] # Labels for Summarising Assessment Grades for Graded Assessments
+binary_assessment_labels = ["✖", "✔"]                                # Labels for Summarising Assessment Grades for Binary Assessments
+fail_mark_bands          = [0, 20, 25, 30, 35, 40, 45]               # Fail Mark bands, calculated fail mark is the highest band underneath calculated mark
+min_bonus_marks          = 0                                         # Minimum bonus marks allowed
+max_bonus_marks          = 15                                        # Maximum bonus marks allowed
+#max_non_jump_bonus = {1 = 9, 2 = 9, 3 = 8}
+# ── Freespin configuration ─────────────────────────────────────────────────
 [freespin]
-# Drop this many lowest-eligibility tasks before computing base eligibility.
-# Enables students to "free spin" past one bad task.
-enabled    = true
-drop_count = 1
+enabled      = true               # Does the Portfolio for this Unit support a Free Spin
+display_name = "Freespin Used"    # Set the display name of the Free Spin Used assessment - INVALID IF enabled is false
+canvas_name  = "Free Spin Used"   # The Canvas Assessment name indicating if the Free Spin has been used - INVALID IF enabled is false
 
-# ── Bonus Scaling ──────────────────────────────────────────────────────────
-[bonus]
-max     = 15   # absolute cap on bonus marks
-scaling = 9    # bonus marks awarded when points == threshold
-
-  [bonus.pass]
-  pass = 23    # P-level points that earn `scaling` bonus marks
-
-  [bonus.credit]
-  credit = 20
-
-  [bonus.distinction]
-  threshold = 10
-
-  # HD bonus: direct sum of HD bonus points (no scaling)
-  #[bonus.hd]
-  #direct = true
-
-# ── Grade Labels (for summary column) ────────────────────────────────────
-[grade_labels]
-0 = "X"
-1 = "✔"
-2 = "C"
-3 = "D"
-4 = "HD"
-5 = "HD+"
-6 = "HD++"
-
-# ============================================================
-# ASSESSMENTS
-# ============================================================
-# Each assessment has:
-#   name         – internal identifier (no spaces; stable across semesters)
-#   display      – human-readable label shown in output
-#   canvas_column – exact Canvas assignment name (strip numeric ID in code)
-#   graded       – if true, score 0-6 is a grade; if false, binary 0/1
-#   in_summary   – include this task in the Results "Summary" column
+# ── Assessments ────────────────────────────────────────────────────────────
+# The assessments dictionary is indexed by the actual Assessment Name in Canvas. Each entry is a dictionary that contains:
+#   display_name      – human-readable label shown in output
+#   freespin_eligible - Boolean value indicating whether or not this assessment is potentially eligible for application of the Free Spin
 #
 # Lookup arrays (7 elements, indexed 0-6 by grade score):
-#   base_eligibility  – grade-band eligibility (0-4) for each score
-#   fail_points       – fail-grade points contributed at each score
-#   pass_bonus        – pass-level bonus points at each score
-#   credit_bonus      – credit-level bonus points at each score
-#   distinction_bonus – distinction-level bonus points at each score
-#   hd_bonus          – HD-level bonus points at each score
-#
-# Rules for bonus arrays:
-#   Negative values = freespin penalty (used a low-grade task to clear a band)
-#   Zero = neutral / baseline for that grade band
-#   Positive = above-band performance bonus
-# ============================================================
-
+#   base_eligibility  – Maps assessment mark to the Portfolio Base Grade Band eligibility (0-4)
+#   fail_points       – Maps assessment mark to Portfolio Points contributed for a FAIL Portfolio
+#   bonus_weights      – Two level dictionary mapping assessment mark to bonus points earnt at each Portfolio Base Grade where:
+#                       - Index 1 refers to the Portfolio Base Grade Band the student actually achieved
+#                       - Index 2 refers to the assessment mark to be mapped
+#                       - Value refers to bonus points achieved where:
+#                         o Negative values = freespin penalty (used a low-grade task to clear a band)
+#                         o Zero = neutral / baseline for that grade band
+#                         o Positive = above-band performance bonus
+# ───────────────────────────────────────────────────────────────────────────
 [assessments]
 
-# ── Binary Lab Pass Tasks ─────────────────────────────────────────────────
-[assessments.lab1p]
-display_name           = "Lab 1 - P"
-canvas_name            = "Lab 1 - P"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
-fail_points            = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 0} # No bonus marks
-credit_bonus           = {0 = 0, 1 = 0}
-distinction_bonus      = {0 = 0, 1 = 0}
-high_distinction_bonus = {0 = 0, 1 = 0}
+  # ── Binary Lab Pass Tasks ─────────────────────────────────────────────────
+  [assessments."Lab 1 - P"]
+  display_name           = "Lab1P"
+  freespin_eligible      = true
+  base_eligibility  = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
+  fail_points       = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  # No bonus points for completion at any grade level
+  [assessments."Lab 1 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+  4 = {0 = 0, 1 = 0}
 
-[assessments.lab2p]
-display_name           = "Lab 2 - P"
-canvas_name            = "Lab 2 - P"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
-fail_points            = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 0} # No bonus marks
-credit_bonus           = {0 = 0, 1 = 0}
-distinction_bonus      = {0 = 0, 1 = 0}
-high_distinction_bonus = {0 = 0, 1 = 0}
+  [assessments."Lab 2 - P"]
+  display_name      = "Lab2P"
+  freespin_eligible = true
+  base_eligibility  = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
+  fail_points       = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  # No bonus points for completion at any grade level
+  [assessments."Lab 2 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+  4 = {0 = 0, 1 = 0}
 
-[assessments.lab3p]
-display_name           = "Lab 3 - P"
-canvas_name            = "Lab 3 - P"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
-fail_points            = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 0} # No bonus marks
-credit_bonus           = {0 = 0, 1 = 0}
-distinction_bonus      = {0 = 0, 1 = 0}
-high_distinction_bonus = {0 = 0, 1 = 0}
+  [assessments."Lab 3 - P"]
+  display_name      = "Lab3P"
+  freespin_eligible = true
+  base_eligibility  = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
+  fail_points       = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  # No bonus points for completion at any grade level
+  [assessments."Lab 3 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+  4 = {0 = 0, 1 = 0}
 
-[assessments.lab4p]
-display_name           = "Lab 4 - P"
-canvas_name            = "Lab 4 - P"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
-fail_points            = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 0} # No bonus marks
-credit_bonus           = {0 = 0, 1 = 0}
-distinction_bonus      = {0 = 0, 1 = 0}
-high_distinction_bonus = {0 = 0, 1 = 0}
+  [assessments."Lab 4 - P"]
+  display_name      = "Lab4P"
+  freespin_eligible = true
+  base_eligibility  = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
+  fail_points       = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  # No bonus points for completion at any grade level
+  [assessments."Lab 4 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+  4 = {0 = 0, 1 = 0}
 
-[assessments.lab5p]
-display_name           = "Lab 5 - P"
-canvas_name            = "Lab 5 - P"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
-fail_points            = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 0} # No bonus marks
-credit_bonus           = {0 = 0, 1 = 0}
-distinction_bonus      = {0 = 0, 1 = 0}
-high_distinction_bonus = {0 = 0, 1 = 0}
+  [assessments."Lab 5 - P"]
+  display_name      = "Lab5P"
+  freespin_eligible = true
+  base_eligibility  = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
+  fail_points       = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  # No bonus points for completion at any grade level
+  [assessments."Lab 5 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+  4 = {0 = 0, 1 = 0}
 
-[assessments.lab6p]
-display_name           = "Lab 6 - P"
-canvas_name            = "Lab 6 - P"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
-fail_points            = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 0} # No bonus marks
-credit_bonus           = {0 = 0, 1 = 0}
-distinction_bonus      = {0 = 0, 1 = 0}
-high_distinction_bonus = {0 = 0, 1 = 0}
+  [assessments."Lab 6 - P"]
+  display_name      = "Lab6P"
+  freespin_eligible = true
+  base_eligibility  = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
+  fail_points       = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  # No bonus points for completion at any grade level
+  [assessments."Lab 6 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+  4 = {0 = 0, 1 = 0}
 
-[assessments.lab7p]
-display_name           = "Lab 7 - P"
-canvas_name            = "Lab 7 - P"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
-fail_points            = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 0} # No bonus marks
-credit_bonus           = {0 = 0, 1 = 0}
-distinction_bonus      = {0 = 0, 1 = 0}
-high_distinction_bonus = {0 = 0, 1 = 0}
+  [assessments."Lab 7 - P"]
+  display_name      = "Lab7P"
+  freespin_eligible = true
+  base_eligibility  = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
+  fail_points       = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  # No bonus points for completion at any grade level
+  [assessments."Lab 7 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+  4 = {0 = 0, 1 = 0}
 
-# ── Credit Lab Tasks ──────────────────────────────────────────────────────
-# Default eligibility = 1 (P) — not doing a credit task doesn't block P
-# Bonus points at Pass Level
-# Penalty marks deducted at C/D/HD level as only achieved that grade due to free spin
-[assessments.lab5c]
-display_name           = "Lab 5 - C"
-canvas_name            = "Lab 5 - C"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 1, 1 = 4} # 0 allows P max, 1 allows HD
-fail_points            = {0 = 0, 1 = 3} # 1 contributes 3 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 1} # One PASS bonus point if complete
-credit_bonus           = {0 = -1, 1 = 0} # Penalty marks if incomplete and Credit or higher achieved
-distinction_bonus      = {0 = -2, 1 = 0}
-high_distinction_bonus = {0 = -2, 1 = 0}
+  # ── Credit Lab Tasks ──────────────────────────────────────────────────────
+  # Default eligibility = 1 (P) — not doing a credit task doesn't block P
+  [assessments."Lab 5 - C"]
+  display_name      = "Lab5C"
+  freespin_eligible = true
+  base_eligibility  = {0 = 1, 1 = 4} # 0 allows P max, 1 allows HD
+  fail_points       = {0 = 0, 1 = 0} # 1 contributes 3 marks to failing grade
+  # Bonus point allocation: PASS Portfolio (1 bonus point) CREDIT or higher Portfolio (Penalty points)
+  [assessments."Lab 5 - C".bonus_weights]
+  1 = {0 = 0, 1 = 1}
+  2 = {0 = -1, 1 = 0}
+  3 = {0 = -2, 1 = 0}
+  4 = {0 = -2, 1 = 0}
 
-[assessments.lab6c]
-display_name           = "Lab 6 - C"
-canvas_name            = "Lab 6 - C"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 1, 1 = 4} # 0 allows P max, 1 allows HD
-fail_points            = {0 = 0, 1 = 3} # 1 contributes 3 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 1} # One PASS bonus point if complete
-credit_bonus           = {0 = -1, 1 = 0} # Penalty marks if incomplete and Credit or higher achieved
-distinction_bonus      = {0 = -2, 1 = 0}
-high_distinction_bonus = {0 = -2, 1 = 0}
+  [assessments."Lab 6 - C"]
+  display_name      = "Lab6C"
+  freespin_eligible = true
+  base_eligibility  = {0 = 1, 1 = 4} # 0 allows P max, 1 allows HD
+  fail_points       = {0 = 0, 1 = 0} # 1 contributes 3 marks to failing grade
+  # Bonus point allocation: PASS Portfolio (1 bonus point) CREDIT or higher Portfolio (Penalty points)
+  [assessments."Lab 6 - C".bonus_weights]
+  1 = {0 = 0, 1 = 1}
+  2 = {0 = -1, 1 = 0}
+  3 = {0 = -2, 1 = 0}
+  4 = {0 = -2, 1 = 0}
 
-[assessments.lab7c]
-display_name           = "Lab 7 - C"
-canvas_name            = "Lab 7 - C"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 1, 1 = 4} # 0 allows P max, 1 allows HD
-fail_points            = {0 = 0, 1 = 3} # 1 contributes 3 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 1} # One PASS bonus point if complete
-credit_bonus           = {0 = -1, 1 = 0} # Penalty marks if incomplete and Credit or higher achieved
-distinction_bonus      = {0 = -2, 1 = 0}
-high_distinction_bonus = {0 = -2, 1 = 0}
+  [assessments."Lab 7 - C"]
+  display_name      = "Lab7C"
+  freespin_eligible = true
+  base_eligibility  = {0 = 1, 1 = 4} # 0 allows P max, 1 allows HD
+  fail_points       = {0 = 0, 1 = 0} # 1 contributes 3 marks to failing grade
+  # Bonus point allocation: PASS Portfolio (1 bonus point) CREDIT or higher Portfolio (Penalty points)
+  [assessments."Lab 7 - C".bonus_weights]
+  1 = {0 = 0, 1 = 1}
+  2 = {0 = -1, 1 = 0}
+  3 = {0 = -2, 1 = 0}
+  4 = {0 = -2, 1 = 0}
 
-# ── Distinction Lab Task ──────────────────────────────────────────────────
-# Default eligibility = 2 (C) — not doing a distinction task doesn't block C
-# Bonus points at Pass and Credit levels
-# Penalty marks deducted at D/HD level as only achieved that grade due to free spin
-[assessments.lab7d]
-display_name           = "Lab 7 - D"
-canvas_name            = "Lab 7 - D"
-in_summary             = false
-freespin_eligible      = true
-base_eligibility       = {0 = 2, 1 = 4} # 0 allows C max, 1 allows HD
-fail_points            = {0 = 0, 1 = 3} # 1 contributes 3 marks to failing grade
-pass_bonus             = {0 = 0, 1 = 3} # Three PASS bonus points if complete
-credit_bonus           = {0 = 0, 1 = 1} # One CREDIT bonus point if complete
-distinction_bonus      = {0 = -1, 1 = 0} # Penalty marks if incomplete and Distinction or higher achieved
-high_distinction_bonus = {0 = -1, 1 = 0}
+  # ── Distinction Lab Task ──────────────────────────────────────────────────
+  # Default eligibility = 2 (C) — not doing a distinction task doesn't block C
+  [assessments."Lab 7 - D"]
+  display_name      = "Lab7D"
+  freespin_eligible = true
+  base_eligibility  = {0 = 2, 1 = 4} # 0 allows C max, 1 allows HD
+  fail_points       = {0 = 0, 1 = 3} # 1 contributes 3 marks to failing grade
+  # Bonus point allocation: PASS Portfolio (3 bonus points) CREDIT Portfolio (1 bonus point) DISTINCTION or higher Portfolio (Penalty points)
+  [assessments."Lab 7 - D".bonus_weights]
+  1 = {0 = 0, 1 = 3}
+  2 = {0 = 0, 1 = 1}
+  3 = {0 = -1, 1 = 0}
+  4 = {0 = -1, 1 = 0}
 
-# ── Oral Defences ─────────────────────────────────────────────────────────
-# Grades of N/P/C for Oral1-3 and N/P/C/D for Oral4-7
-# Bonus points at PASS Level if C or better is achieved and at CREDIT Levels if D is achieved
-# Penalty marks deducted if final grade is higher than assessment grade
-[assessments.oral1_3]
-display_name           = "Oral 1-3"
-canvas_name            = "Oral Defence - Labs 1-3"
-in_summary             = true
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 1, 2 = 4} # 0 results in fail, 1 allows P max, 2 allows HD
-fail_points            = {0 = 0, 1 = 4, 2 = 7} # Mark contribution to failing grade if result is N, P, or C
-pass_bonus             = {0 = 0, 1 = 0, 2 = 3} # Three PASS bonus points if C grade
-credit_bonus           = {0 = 0, 1 = -1, 2 = 0} # Penalty marks if P and Credit or higher achieved
-distinction_bonus      = {0 = 0, 1 = -4, 2 = 0}
-high_distinction_bonus = {0 = 0, 1 = -3, 2 = 0}
+  # ── Oral Defences ─────────────────────────────────────────────────────────
+  [assessments."Oral Defence - Labs 1-3"]
+  display_name      = "Oral1-3"
+  freespin_eligible = true
+  base_eligibility  = {0 = 0, 1 = 1, 2 = 4}  # 0(N) results in fail, 1(P) allows P max, 2(C) allows HD
+  fail_points       = {0 = 0, 1 = 4, 2 = 7}  # Mark contribution to failing grade if result is N, P, or C
+  # Bonus point allocation: PASS Portfolio (Bonus points if C for task) CREDIT or higher Portfolio ((Penalty points if not C for task)
+  [assessments."Oral Defence - Labs 1-3".bonus_weights]
+  1 = {0 = 0, 1 = 0, 2 = 3}
+  2 = {0 = 0, 1 = -1, 2 = 0}
+  3 = {0 = 0, 1 = -4, 2 = 0}
+  4 = {0 = 0, 1 = -3, 2 = 0}
 
-[assessments.oral4_7]
-display_name           = "Oral 4-7"
-canvas_name            = "Oral Defence - Labs 4-7"
-in_summary             = true
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 1, 2 = 2, 3 = 4} # 0 results in fail, 1 allows P max, 2 allows C max, 3 allows HD
-fail_points            = {0 = 0, 1 = 4, 2 = 7, 3 = 9} # Mark contribution to failing grade if result is N, P, C or D
-pass_bonus             = {0 = 0, 1 = 0, 2 = 3, 3 = 5} # PASS bonus points if C grade or D achieved
-credit_bonus           = {0 = 0, 1 = -1, 2 = 0, 3 = 2} # Penalty marks if P and Credit or higher achieved, Bonus if D
-distinction_bonus      = {0 = 0, 1 = -4, 2 = -2, 3 = 0} # Penalty marks if P or C and Distinction or higher achieved
-high_distinction_bonus = {0 = 0, 1 = -3, 2 = -2, 3 = 0}
+  [assessments."Oral Defence - Labs 4-7"]
+  display_name      = "Oral4-7"
+  freespin_eligible = true
+  base_eligibility  = {0 = 0, 1 = 1, 2 = 2, 3 = 4}   # 0(N) results in fail, 1(P) allows P max, 2(C) allows C max, 3(D) allows HD
+  fail_points       = {0 = 0, 1 = 4, 2 = 7, 3 = 9}   # Mark contribution to failing grade if result is N, P, C or D
+  # Bonus point allocation: PASS Portfolio (Bonus points if C or D for task) CREDIT Portfolio (Penalty points if P for task, bonus if D) DISTINCTION or higher Portfolio (Penalty points if not D for task)
+  [assessments."Oral Defence - Labs 4-7".bonus_weights]
+  1 = {0 = 0, 1 = 0, 2 = 3, 3 = 5}
+  2 = {0 = 0, 1 = -1, 2 = 0, 3 = 2}
+  3 = {0 = 0, 1 = -4, 2 = -2, 3 = 0}
+  4 = {0 = 0, 1 = -3, 2 = -2, 3 = 0}
 
-# ── Tests ─────────────────────────────────────────────────────────────────
-# Grades of N/P/C/D/HD/HD+ available
-[assessments.test1]
-display_name           = "Test 1"
-canvas_name            = "Test 1 - Portfolio Grade"
-in_summary             = true
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 4} # Grade maps directly to eligibility level
-fail_points            = {0 = 0, 1 = 7, 2 = 10, 3 = 12, 4 = 15, 5 = 18} # Mark contribution to failing grade based on test result
-pass_bonus             = {0 = 0, 1 = 0, 2 = 4, 3 = 6, 4 = 9, 5 = 12} # Bonus marks if C achieved or better
-credit_bonus           = {0 = 0, 1 = -3, 2 = 0, 3 = 4, 4 = 8, 5 = 12} # Bonus marks if D or better, Penalty marks if P only
-distinction_bonus      = {0 = 0, 1 = -5, 2 = -3, 3 = 0, 4 = 2, 5 = 4} # Bonus marks if HD or better, Penalty marks if P or C only
-high_distinction_bonus = {0 = 0, 1 = -6, 2 = -4, 3 = -2, 4 = 0, 5 = 4}  # Bonus marks if HD+ or better, Penalty marks if P, C or D only
+   # ── Tests ─────────────────────────────────────────────────────────────────
+  [assessments."Test 1 - Portfolio Grade"]
+  display_name      = "Test1"
+  freespin_eligible = true
+  base_eligibility  = {0 = 0, 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 4}     # 0(N) results in fail, 1(P) allows P max, 2(C) allows C max, 3(D) allows D,4-5(HD/HD+) allows HD
+  fail_points       = {0 = 0, 1 = 7, 2 = 10, 3 = 12, 4 = 15, 5 = 18} # Mark contribution to failing grade if result is N, P, C, D, HD or HD+
+  # Bonus point allocation: Bonus points if task grade is higher than Portfolio Level, Penalty points if taks grade is lower than Portfolio Level, no points if equal
+  [assessments."Test 1 - Portfolio Grade".bonus_weights]
+  1 = {0 = 0, 1 = 0, 2 = 4, 3 = 6, 4 = 9, 5 = 12}    # Bonus marks if C achieved or better
+  2 = {0 = 0, 1 = -3, 2 = 0, 3 = 4, 4 = 8, 5 = 12}   # Bonus marks if D or better, Penalty marks if P only
+  3 = {0 = 0, 1 = -5, 2 = -3, 3 = 0, 4 = 2, 5 = 4}   # Bonus marks if HD or better, Penalty marks if P or C only
+  4 = {0 = 0, 1 = -6, 2 = -4, 3 = -2, 4 = 0, 5 = 4}  # Bonus marks if HD+, Penalty marks if P, C or D only
 
-[assessments.test2]
-display_name           = "Test 2"
-canvas_name            = "Test 2 - Portfolio Grade"
-in_summary             = true
-freespin_eligible      = true
-base_eligibility       = {0 = 0, 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 4} # Grade maps directly to eligibility level
-fail_points            = {0 = 0, 1 = 7, 2 = 10, 3 = 12, 4 = 15, 5 = 18} # Mark contribution to failing grade based on test result
-pass_bonus             = {0 = 0, 1 = 0, 2 = 4, 3 = 7, 4 = 11, 5 = 15} # Bonus marks if C achieved or better
-credit_bonus           = {0 = 0, 1 = -2, 2 = 0, 3 = 5, 4 = 10, 5 = 15} # Bonus marks if D or better, Penalty marks if P only
-distinction_bonus      = {0 = 0, 1 = -4, 2 = -2, 3 = 0, 4 = 3, 5 = 6} # Bonus marks if HD or better, Penalty marks if P or C only
-high_distinction_bonus = {0 = 0, 1 = -6, 2 = -4, 3 = -2, 4 = 0, 5 = 4}  # Bonus marks if HD+ or better, Penalty marks if P, C or D only
+  [assessments."Test 2 - Portfolio Grade"]
+  display_name      = "Test2"
+  freespin_eligible = true
+  base_eligibility  = {0 = 0, 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 4}     # 0(N) results in fail, 1(P) allows P max, 2(C) allows C max, 3(D) allows D,4-5(HD/HD+) allows HD
+  fail_points       = {0 = 0, 1 = 7, 2 = 10, 3 = 12, 4 = 15, 5 = 18} # Mark contribution to failing grade if result is N, P, C, D, HD or HD+
+  # Bonus point allocation: Bonus points if task grade is higher than Portfolio Level, Penalty points if taks grade is lower than Portfolio Level, no points if equal
+  [assessments."Test 2 - Portfolio Grade".bonus_weights]
+  1 = {0 = 0, 1 = 0, 2 = 4, 3 = 7, 4 = 11, 5 = 15}   # Bonus marks if C achieved or better
+  2 = {0 = 0, 1 = -2, 2 = 0, 3 = 5, 4 = 10, 5 = 15}  # Bonus marks if D or better, Penalty marks if P only
+  3 = {0 = 0, 1 = -4, 2 = -2, 3 = 0, 4 = 3, 5 = 6}   # Bonus marks if HD or better, Penalty marks if P or C only
+  4 = {0 = 0, 1 = -6, 2 = -4, 3 = -2, 4 = 0, 5 = 4}  # Bonus marks if HD+, Penalty marks if P, C or D only
 
-# # ── Project and Presentation ──────────────────────────────────────────────
-# No penalty marks as free spin does not apply
-[assessments.project]
-display_name           = "Project"
-canvas_name            = "Mosquitto Project"
-in_summary             = true
-freespin_eligible      = false
-base_eligibility       = {0 = 0, 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 4, 6 = 4} # Grade maps directly to eligibility level
-fail_points            = {0 = 0, 1 = 10, 2 = 12, 3 = 15, 4 = 18, 5 = 21, 6 = 24} # Mark contribution to failing grade based on test result
-pass_bonus             = {0 = 0, 1 = 0, 2 = 4, 3 = 9, 4 = 14, 5 = 18, 6 = 21} # Bonus marks if C achieved or better
-credit_bonus           = {0 = 0, 1 = 0, 2 = 0, 3 = 6, 4 = 11, 5 = 16, 6 = 19} # Bonus marks if D or better, Penalty marks if P only
-distinction_bonus      = {0 = 0, 1 = 0, 2 = 0, 3 = 0, 4 = 5, 5 = 9, 6 = 13} # Bonus marks if HD or better, Penalty marks if P or C only
-high_distinction_bonus = {0 = 0, 1 = 0, 2 = 0, 3 = 0, 4 = 0, 5 = 4, 6 = 7} # Bonus marks if HD+ or better, Penalty marks if P, C or D only
+  # ── Project and Presentation ──────────────────────────────────────────────
+  [assessments."Mosquitto Project"]
+  display_name      = "Proj"
+  freespin_eligible = false                                                   # Free Spin does NOT apply to Project
+  base_eligibility  = {0 = 0, 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 4, 6 = 4}       # 0(N) results in fail, 1(P) allows P max, 2(C) allows C max, 3(D) allows D,4-6(HD/HD+/HD++) allows HD
+  fail_points       = {0 = 0, 1 = 10, 2 = 12, 3 = 15, 4 = 18, 5 = 21, 6 = 24} # Mark contribution to failing grade if result is N, P, C, D, HD, HD+ or HD++
+  # Bonus point allocation: Bonus points if task grade is higher than Portfolio Level, Penalty points if taks grade is lower than Portfolio Level, no points if equal
+  [assessments."Mosquitto Project".bonus_weights]
+  1 = {0 = 0, 1 = 0, 2 = 4, 3 = 9, 4 = 14, 5 = 18, 6 = 21}    # Bonus marks if C achieved or better
+  2 = {0 = 0, 1 = 0, 2 = 0, 3 = 6, 4 = 11, 5 = 16, 6 = 19}    # Bonus marks if D or better, Penalty marks if P only
+  3 = {0 = 0, 1 = 0, 2 = 0, 3 = 0, 4 = 5, 5 = 9, 6 = 13}      # Bonus marks if HD or better, Penalty marks if P or C only
+  4 = {0 = 0, 1 = 0, 2 = 0, 3 = 0, 4 = 0, 5 = 4, 6 = 7}       # Bonus marks if HD+ or better, Penalty marks if P, C or D only
 
-[assessments.presentation]
-display_name           = "Pres"
-canvas_name            = "Project Presentation"
-in_summary             = true
-freespin_eligible      = false
-base_eligibility       = {0 = 0, 1 = 1, 2 = 2, 3 = 4} # Grade maps directly to eligibility level
-fail_points            = {0 = 0, 1 = 4, 2 = 7, 3 = 9} # Mark contribution to failing grade based on test result
-pass_bonus             = {0 = 0, 1 = 0, 2 = 2, 3 = 5} # Bonus marks if C achieved or better
-credit_bonus           = {0 = 0, 1 = 0, 2 = 0, 3 = 2} # Bonus marks if D or better, Penalty marks if P only
-distinction_bonus      = {0 = 0, 1 = 0, 2 = 0, 3 = 0} # No bonus marks
-high_distinction_bonus = {0 = 0, 1 = 0, 2 = 0, 3 = 0}
+  [assessments."Project Presentation"]
+  display_name      = "Pres"
+  freespin_eligible = false                        # Free Spin does NOT apply to Presentation
+  base_eligibility  = {0 = 0, 1 = 1, 2 = 2, 3 = 4} # 0(N) results in fail, 1(P) allows P max, 2(C) allows C max, 3(D) allows HD
+  fail_points       = {0 = 0, 1 = 4, 2 = 7, 3 = 9} # Mark contribution to failing grade if result is N, P, C or D
+  # Bonus point allocation: Bonus points if task grade is higher than Portfolio Level, Penalty points if taks grade is lower than Portfolio Level, no points if equal
+  [assessments."Project Presentation".bonus_weights]
+  1 = {0 = 0, 1 = 0, 2 = 2, 3 = 5} # Bonus marks if C achieved or better
+  2 = {0 = 0, 1 = 0, 2 = 0, 3 = 2} # Bonus marks if D or better, Penalty marks if P only
+  3 = {0 = 0, 1 = 0, 2 = 0, 3 = 0} # No bonus marks
+  4 = {0 = 0, 1 = 0, 2 = 0, 3 = 0}
