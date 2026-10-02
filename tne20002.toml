@@ -1,0 +1,235 @@
+# ── TNE20002 Portfolio Calculator Configuration ────────────────────────────
+#
+# Configuration Rubric for the Portfolio Calculator
+#
+# Drives:
+# - How to download information from Canvas
+# - How to calculate the Portfolio Base and Bonus Marks
+# - How to upload information back to Canvas
+# ───────────────────────────────────────────────────────────────────────────
+
+# ── Unit configuration ─────────────────────────────────────────────────────
+[unit]
+code = "TNE20002"
+name = "Network Routing Principles"
+
+# ── Canvas configuration ───────────────────────────────────────────────────
+[canvas]
+base_url                    = "https://swinburne.instructure.com" # Canvas base URL to access the Canvas API
+portfolio_base_assignment   = "Portfolio Base"                    # Canvas Assessment name where the calculated Portfolio Base Mark should be uploaded to
+portfolio_bonus_assignment  = "Portfolio Bonus"                   # Canvas Assessment name where the calculated Portfolio Bonus Marks should be uploaded to
+
+# ── Grading configuration ──────────────────────────────────────────────────
+[grading]
+grade_bands              = [0, 30, 36, 42]                          # Map base mark eligibility cap to allocated Base Mark (0=N(placeholder replaced by fail mark, 1=P, 2=C, 3=D)
+portfolio_grade_labels   = ["N", "P", "C", "D"]                     # Labels for Summarising Portfolio Base marks
+assessment_grade_labels  = ["✖", "P", "C", "D", "HD"]               # Labels for Summarising Assessment Grades for Graded Assessments
+binary_assessment_labels = ["✖", "✔"]                               # Labels for Summarising Assessment Grades for Binary Assessments
+fail_mark_bands          = [0, 16, 18, 20, 22, 24, 26, 28]          # Fail Mark bands, calculated fail mark is the highest band underneath calculated mark
+min_bonus_marks          = 0                                        # Minimum bonus marks allowed
+max_bonus_marks          = 6                                        # Maximum bonus marks allowed
+special_cases            = {"midsem" = {"base" = 36, "bonus" = 4}}  # Define special case "midsem" mapping to a base grade 36 with 4 bonus marks
+
+# ── Freespin configuration ─────────────────────────────────────────────────
+[freespin]
+enabled = false # TNE20002 Portfolio does NOT support a Free Spin
+
+# ── Assessments ────────────────────────────────────────────────────────────
+# The assessments dictionary is indexed by the actual Assessment Name in Canvas. Each entry is a dictionary that contains:
+#   display_name      – human-readable label shown in output
+#   freespin_eligible - Boolean value indicating whether or not this assessment is potentially eligible for application of the Free Spin
+#
+# Lookup arrays (7 elements, indexed 0-6 by grade score):
+#   base_eligibility – Maps assessment mark to the Portfolio Base Grade Band eligibility (0-3)
+#   fail_points      – Maps assessment mark to Portfolio Points contributed for a FAIL Portfolio
+#   bonus_weights    – Two level dictionary mapping assessment mark to bonus points earnt at each Portfolio Base Grade where:
+#                      - Index 1 refers to the Portfolio Base Grade Band the student actually achieved
+#                      - Index 2 refers to the assessment mark to be mapped
+#                      - Value refers to bonus points achieved where:
+#                        o Zero = neutral / baseline for that grade band
+#                        o Positive = above-band performance bonus
+# ───────────────────────────────────────────────────────────────────────────
+[assessments]
+
+  # ── Binary Lab Pass Tasks ─────────────────────────────────────────────────
+  [assessments."Scenario 1 - P"]
+  display_name     = "Scen1P"
+  base_eligibility = {0 = 0, 1 = 3} # 0 results in fail, 1 allows D
+  fail_points      = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # NO Bonus Weights for Pass Binary Task for any Portfolio Level
+  [assessments."Scenario 1 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+
+  [assessments."Scenario 2 - P"]
+  display_name     = "Scen2P"
+  base_eligibility = {0 = 0, 1 = 3} # 0 results in fail, 1 allows D
+  fail_points      = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # NO Bonus Weights for Pass Binary Task for any Portfolio Level
+  [assessments."Scenario 2 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+
+  [assessments."Scenario 3 - P"]
+  display_name     = "Scen3P"
+  base_eligibility = {0 = 0, 1 = 3} # 0 results in fail, 1 allows D
+  fail_points      = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # NO Bonus Weights for Pass Binary Task for any Portfolio Level
+  [assessments."Scenario 3 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+
+  [assessments."Scenario 4 - P"]
+  display_name     = "Scen4P"
+  base_eligibility = {0 = 0, 1 = 3} # 0 results in fail, 1 allows D
+  fail_points      = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # NO Bonus Weights for Pass Binary Task for any Portfolio Level
+  [assessments."Scenario 4 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+
+  [assessments."Scenario 5 - P"]
+  display_name     = "Scen5P"
+  base_eligibility = {0 = 0, 1 = 3} # 0 results in fail, 1 allows D
+  fail_points      = {0 = 0, 1 = 3} # 1 contributes 3 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # NO Bonus Weights for Pass Binary Task for any Portfolio Level
+  [assessments."Scenario 5 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+
+  [assessments."Scenario 6 - P"]
+  display_name     = "Scen6P"
+  base_eligibility = {0 = 0, 1 = 3} # 0 results in fail, 1 allows D
+  fail_points      = {0 = 0, 1 = 3} # 1 contributes 3 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # NO Bonus Weights for Pass Binary Task for any Portfolio Level
+  [assessments."Scenario 6 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+
+  # ── Credit Lab Tasks ──────────────────────────────────────────────────────
+  # Default eligibility = 1 (P) — not doing a credit task doesn't block P
+  [assessments."Scenario 1 - C"]
+  display_name     = "Scen1C"
+  base_eligibility = {0 = 1, 1 = 3} # 0 allows P max, 1 allows D
+  fail_points      = {0 = 0, 1 = 3} # 1 contributes 3 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # Bonus Weights for Credit Binary Task
+  [assessments."Scenario 1 - C".bonus_weights]
+  1 = {0 = 0, 1 = 1}  # PASS Portfolio: Bonus marks if completed
+  2 = {0 = 0, 1 = 0}  # CREDIT Portfolio: NO Bonus marks
+  3 = {0 = 0, 1 = 0}  # DISTINCTION Portfolio: NO Bonus marks
+
+  [assessments."Scenario 5 - C"]
+  display_name     = "Scen5C"
+  base_eligibility = {0 = 1, 1 = 3} # 0 allows P max, 1 allows D
+  fail_points      = {0 = 0, 1 = 3} # 1 contributes 3 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # Bonus Weights for Credit Binary Task
+  [assessments."Scenario 5 - C".bonus_weights]
+  1 = {0 = 0, 1 = 1}  # PASS Portfolio: Bonus marks if completed
+  2 = {0 = 0, 1 = 0}  # CREDIT Portfolio: NO Bonus marks
+  3 = {0 = 0, 1 = 0}  # DISTINCTION Portfolio: NO Bonus marks
+
+  [assessments."Scenario 6 - C"]
+  display_name     = "Scen6C"
+  base_eligibility = {0 = 1, 1 = 3} # 0 allows P max, 1 allows D
+  fail_points      = {0 = 0, 1 = 3} # 1 contributes 3 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # Bonus Weights for Credit Binary Task
+  [assessments."Scenario 6 - C".bonus_weights]
+  1 = {0 = 0, 1 = 1}  # PASS Portfolio: Bonus marks if completed
+  2 = {0 = 0, 1 = 0}  # CREDIT Portfolio: NO Bonus marks
+  3 = {0 = 0, 1 = 0}  # DISTINCTION Portfolio: NO Bonus marks
+
+  # ── Distinction Lab Task ──────────────────────────────────────────────────
+  # Default eligibility = 2 (C) — not doing a distinction task doesn't block C
+  [assessments."Scenario 4 - D"]
+  display_name     = "Scen4D"
+  base_eligibility = {0 = 2, 1 = 3} # 0 allows C max, 1 allows D
+  fail_points      = {0 = 0, 1 = 4} # 1 contributes 4 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # Bonus Weights for Distinction Binary Task
+  [assessments."Scenario 4 - D".bonus_weights]
+  1 = {0 = 0, 1 = 2}  # PASS Portfolio: Bonus marks if completed
+  2 = {0 = 0, 1 = 1}  # CREDIT Portfolio: Bonus marks if completed
+  3 = {0 = 0, 1 = 0}  # DISTINCTION Portfolio: NO Bonus marks
+
+  [assessments."Scenario 5 - D"]
+  display_name     = "Scen5D"
+  base_eligibility = {0 = 2, 1 = 3} # 0 allows C max, 1 allows D
+  fail_points      = {0 = 0, 1 = 4} # 1 contributes 4 marks to failing grade
+  special_cases    = {"midsem" = 1} # Must pass assessment to qualify for special case
+  # Bonus Weights for Distinction Binary Task
+  [assessments."Scenario 5 - D".bonus_weights]
+  1 = {0 = 0, 1 = 2}  # PASS Portfolio: Bonus marks if completed
+  2 = {0 = 0, 1 = 1}  # CREDIT Portfolio: Bonus marks if completed
+  3 = {0 = 0, 1 = 0}  # DISTINCTION Portfolio: NO Bonus marks
+
+  # ── NetAcademy Tests ──────────────────────────────────────────────────────
+  [assessments."CCNA2 Final Exam"]
+  display_name     = "CCNA2"
+  base_eligibility = {0 = 0, 1 = 1, 2 = 2, 3 = 3}  # 0(N) results in fail, 1(P) allows P max, 2(C) allows C max, 3(D) allows D
+  fail_points      = {0 = 0, 1 = 5, 2 = 6, 3 = 7}  # Mark contribution to failing grade if result is N, P, C, or D
+  special_cases    = {"midsem" = 3}                # Must score D on assessment to qualify for special case
+  # Bonus Weights for CCNA2 Assessment
+  [assessments."CCNA2 Final Exam".bonus_weights]
+  1 = {0 = 0, 1 = 0, 2 = 2, 3 = 3}  # PASS Portfolio: Bonus marks if C achieved or better
+  2 = {0 = 0, 1 = 0, 2 = 0, 3 = 2}  # Bonus marks if D
+  3 = {0 = 0, 1 = 0, 2 = 0, 3 = 0}
+
+  [assessments."CCNA3 Final Exam"]
+  display_name     = "CCNA3"
+  base_eligibility = {0 = 0, 1 = 1, 2 = 2, 3 = 3}  # 0(N) results in fail, 1(P) allows P max, 2(C) allows C max, 3(D) allows D
+  fail_points      = {0 = 0, 1 = 5, 2 = 6, 3 = 7}  # Mark contribution to failing grade if result is N, P, C, or D
+  special_cases    = {"midsem" = 3}                # Must score D on assessment to qualify for special case
+  # Bonus Weights for CCNA3 Assessment
+  [assessments."CCNA3 Final Exam".bonus_weights]
+  1 = {0 = 0, 1 = 0, 2 = 2, 3 = 3}  # PASS Portfolio: Bonus marks if C achieved or better
+  2 = {0 = 0, 1 = 0, 2 = 0, 3 = 2}  # Bonus marks if D
+  3 = {0 = 0, 1 = 0, 2 = 0, 3 = 0}
+
+# ── Tests ─────────────────────────────────────────────────────────────────
+  [assessments."Mid-Semester Skills Assessment"]
+  display_name     = "MidSemSkills"
+  base_eligibility = {0 = 1, 2 = 2, 3 = 3, 4 = 3}    # 0(N) allows P max, 2(C) allows C max, 3(D) or 4(HD) allows D
+  fail_points      = {0 = 0, 2 = 8, 3 = 10, 4 = 12}  # Mark contribution to failing grade if result is N, C, D, or HD
+  special_cases    = {"midsem" = 0}                  # Can fail to qualify for special case
+  # Bonus Weights for MidSemSkills Assessment
+  [assessments."Mid-Semester Skills Assessment".bonus_weights]
+  1 = {0 = 0, 2 = 4, 3 = 6, 4 = 8}  # PASS Portfolio: Bonus marks if C achieved or better
+  2 = {0 = 0, 2 = 0, 3 = 4, 4 = 7}  # Bonus marks if D achieved or better
+  3 = {0 = 0, 2 = 0, 3 = 0, 4 = 2}  # Bonus marks if HD
+
+  [assessments."Topology Assessment"]
+  display_name     = "Topology"
+  base_eligibility = {0 = 0, 1 = 1, 2 = 2, 3 = 3, 4 = 3}   # 0(N) results in fail, 1(P) allows P max, 2(C) allows C max, 3(D) or 4(HD) allows D
+  fail_points      = {0 = 0, 1 = 6, 2 = 7, 3 = 8, 4 = 10}  # Mark contribution to failing grade if result is N, P, C, D, or HD
+  special_cases    = {"midsem" = 4}                        # Must score HD on assessment to qualify for special case
+  # Bonus Weights for Topology Assessment
+  [assessments."Topology Assessment".bonus_weights]
+  1 = {0 = 0, 1 = 0, 2 = 2, 3 = 3, 4 = 4}  # PASS Portfolio: Bonus marks if C achieved or better
+  2 = {0 = 0, 1 = 0, 2 = 0, 3 = 2, 4 = 4}  # Bonus marks if D achieved or better
+  3 = {0 = 0, 1 = 0, 2 = 0, 3 = 0, 4 = 1}  # Bonus marks if HD
+
+  [assessments."Troubleshooting Test Portfolio Result"]
+  display_name     = "TShoot"
+  base_eligibility = {0 = 1, 2 = 2, 3 = 3, 4 = 3}    # 0(N) results in fail, 1(P) allows P max, 2(C) allows C max, 3(D) or 4(HD) allows D
+  fail_points      = {0 = 0, 2 = 8, 3 = 10, 4 = 12}  # Mark contribution to failing grade if result is N, C, D, or HD
+  special_cases    = {"midsem" = 4}                  # Must score HD on assessment to qualify for special case
+  # Bonus Weights for TShoot Assessment
+  [assessments."Troubleshooting Test Portfolio Result".bonus_weights]
+  1 = {0 = 0, 2 = 3, 3 = 6, 4 = 9}  # PASS Portfolio: Bonus marks if C achieved or better
+  2 = {0 = 0, 2 = 0, 3 = 4, 4 = 8}  # Bonus marks if D achieved or better
+  3 = {0 = 0, 2 = 0, 3 = 0, 4 = 3}  # Bonus marks if HD
