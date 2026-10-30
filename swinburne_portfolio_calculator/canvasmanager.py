@@ -212,28 +212,36 @@ class CanvasManager:
 
         self._log.info(f'Downloading selected students records from {self.unit.name}')
 
-        selected_ids: set[str] = set(student_filter) if student_filter else None
+        if any(enrollment.type == "StudentEnrollment" for enrollment in self._unit.get_enrollments(user_id=self._user.id)):
+            self._log.info(f'  🧑‍🎓 Current user ({self._user}) is enrolled in {self._unit.name} as a Student')
 
-        if student_filter: self._log.debug(f'  Filtering to student IDs: {selected_ids}')
+            self._students = {self._user.id: self._user}
+        else:
+            self._log.info(f'  🧑‍🏫 Current user ({self._user}) is enrolled in course as a Teacher')
 
-        if section_filter:
-            self._log.debug(f'  Filtering for students enrolled in section(s): {section_filter}')
-            section_students = {enrollment.sis_user_id
-                                for section in self._unit.get_sections()
-                                if any(sf in section.name for sf in section_filter)
-                                for enrollment in section.get_enrollments(type='StudentEnrollment')
-                                }
+            selected_ids: set[str] = set(student_filter) if student_filter else None
 
-            selected_ids = (section_students if selected_ids is None else selected_ids & section_students)
-            self._log.debug(f'  IDs matching all filters: {selected_ids}')
+            if student_filter: self._log.debug(f'  Filtering to student IDs: {selected_ids}')
 
-        self._students = {u.id: u
-                          for u in self._unit.get_users(enrollment_type=["student"], enrollment_state=["active"])
-                          if selected_ids is None or u.sis_user_id in selected_ids
-                          }
-        if len(self._students) == 0: raise LookupError(f'No students match provided filters: student_filter({', '.join(student_filter)}) section_filter({', '.join(section_filter)})')
+            if section_filter:
+                self._log.debug(f'  Filtering for students enrolled in section(s): {section_filter}')
+                section_students = {enrollment.sis_user_id
+                                    for section in self._unit.get_sections()
+                                    if any(sf in section.name for sf in section_filter)
+                                    for enrollment in section.get_enrollments(type='StudentEnrollment')
+                                    }
+
+                selected_ids = (section_students if selected_ids is None else selected_ids & section_students)
+                self._log.debug(f'  IDs matching all filters: {selected_ids}')
+
+            self._students = {u.id: u
+                              for u in self._unit.get_users(enrollment_type=["student"], enrollment_state=["active"])
+                              if selected_ids is None or u.sis_user_id in selected_ids
+                              }
+            if len(self._students) == 0: raise LookupError(f'No students match provided filters: student_filter({', '.join(student_filter)}) section_filter({', '.join(section_filter)})')
 
         self._log.info(f'  ✅ Selected {len(self._students)} enrolled students')
+        self._set_state(CanvasManager._State.StudentsSelected)
 
     def update_freespin_gradebook(self) -> None:
         """
@@ -244,7 +252,7 @@ class CanvasManager:
 
         :raise RuntimeError: If method is called when internal state is not valid OR when there is no Freespin Assignment
         """
-        if self._state < CanvasManager._State.AssessmentsValidated: raise RuntimeError(f'Attempting to update Free Spin Gradebook without first calling {self.__class__.__name__}.select_students()')
+        if self._state < CanvasManager._State.StudentsSelected: raise RuntimeError(f'Attempting to update Free Spin Gradebook without first calling {self.__class__.__name__}.select_students()')
 
         if self._freespin_gradebook is None: raise RuntimeError(f'Attempting to update Free Spin Gradebook when there is no Free Spin Assignment set')
 
@@ -269,7 +277,7 @@ class CanvasManager:
 
         :raise RuntimeError: If method is called when internal state is not valid
         """
-        if self._state < CanvasManager._State.AssessmentsValidated: raise RuntimeError(f'Attempting to update Portfolio Gradebook without first calling {self.__class__.__name__}.select_students()')
+        if self._state < CanvasManager._State.StudentsSelected: raise RuntimeError(f'Attempting to update Portfolio Gradebook without first calling {self.__class__.__name__}.select_students()')
 
         self._log.info(f'Downloading Portfolio Assessment results from {self.unit.name}')
 
