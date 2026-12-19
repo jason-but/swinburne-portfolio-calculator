@@ -1,0 +1,67 @@
+/*
+ * Stylesheet for the NiceGUI applications (appgui): Portfolio Explorer and Portfolio Rubric Viewer
+ * Loaded by appgui.native.load_stylesheet() - not used by the Rich/Textual application
+ */
+
+:root {
+    --swin-red: #DC2D27;            /* Swinburne brand red: header bar border, table header underline */
+    --pass-colour: #15803d;         /* Passing grade tab headings, positive values */
+    --fail-colour: #b91c1c;         /* Fail tab heading, negative values */
+    --special-colour: #0e7490;      /* Special Cases tab heading */
+    --default-colour: #334155;      /* Tab headings without a specific colour scheme */
+}
+
+/* ── Common ─────────────────────────────────────────────────────────────────────────────── */
+
+/* Force monochrome text presentation of symbols (✖ ✔ ❌) so they follow the CSS text colour */
+.q-page, .q-menu { font-variant-emoji: text; }
+
+/* ── Portfolio Explorer ─────────────────────────────────────────────────────────────────── */
+
+/* Quasar renders the selected value of a q-select in .q-field__native, which ignores the field colour and input-class,
+   so failing Explore selections (class explore-fail) need explicit CSS to show the selected label in red */
+.explore-fail .q-field__native, .explore-fail .q-field__native span { color: var(--q-negative) !important; font-weight: bold; }
+.explore-fail .q-field__control:before { border-color: var(--q-negative); }
+
+/* ── Portfolio Rubric Viewer ────────────────────────────────────────────────────────────── */
+
+.rubric-header  { border-bottom: 3px solid var(--swin-red); }
+
+.cfg-title      { font-size: 1.05rem; font-weight: 700; color: var(--q-primary); margin: 0.25rem 0 0.5rem 0; }
+.cfg-heading    { font-size: 1.35rem; font-weight: 700; color: var(--default-colour); padding-bottom: 0.2rem; margin-bottom: 0.75rem; border-bottom: 2px solid currentColor; }
+.cfg-heading.pass    { color: var(--pass-colour); }
+.cfg-heading.fail    { color: var(--fail-colour); }
+.cfg-heading.special { color: var(--special-colour); }
+
+.cfg-table      { border-collapse: collapse; font-size: inherit; }
+.cfg-table th   { background: #f3f4f6; color: #374151; font-weight: 700; text-align: left; padding: 0.4rem 0.8rem; border-bottom: 2px solid var(--swin-red); }
+.cfg-table td   { padding: 0.35rem 0.8rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+.cfg-table tbody tr:nth-child(even) { background: #fafafa; }
+.cfg-table tbody tr:hover           { background: #fdf2f2; }
+.cfg-table .c   { text-align: center; }
+.cfg-table th.group { text-align: center; border-bottom: 1px solid #d1d5db; }
+.cfg-table .icon { width: 2rem; text-align: center; }
+
+/* Hover/focus (i) tooltip inside an HTML table header - CSS only, styled to match the Quasar tooltip used by info_tooltip_icon */
+.cfg-th-tip              { position: relative; display: inline-flex; vertical-align: middle; cursor: help; outline: none; }
+.cfg-th-tip .q-icon      { font-size: 1.2rem; }
+.cfg-th-tip-popup        { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 10;
+                           width: max-content; max-width: 24rem; padding: 6px 10px; border-radius: 4px;
+                           background: #616161; color: #fff; font-weight: 400; text-align: left; white-space: normal; }
+.cfg-th-tip:hover .cfg-th-tip-popup,
+.cfg-th-tip:focus .cfg-th-tip-popup { display: block; }
+
+.cfg-url        { font-size: 0.85rem; }
+.cfg-list       { list-style: disc; margin: 0 0 0 1.5rem; line-height: 1.6; }
+.cfg-list ul    { list-style: circle; margin-left: 1.5rem; }
+.cfg-note       { font-style: italic; color: #4b5563; }
+.cfg-info       { cursor: help; }
+.cfg-tip        { font-size: 0.9rem; line-height: 1.45; max-width: 24rem; }
+.cfg-tip .hl    { font-weight: 700; color: #fde68a; }
+.cfg-tip .hl-pos { font-weight: 700; color: #86efac; }
+
+.b     { font-weight: 700; }
+.blue  { font-weight: 700; color: var(--q-primary); }
+.pos   { font-weight: 700; color: var(--pass-colour); }
+.neg   { font-weight: 700; color: var(--fail-colour); }
+.muted { color: #9ca3af; }
