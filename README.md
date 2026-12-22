@@ -6,10 +6,9 @@ The Swinburne Portfolio Calculator is a tool that manages results in Swinburne U
 
 ## Current Release
 
-Version 0.0.1 supports A three-program Python toolkit that replaces the Excel portfolio spreadsheet.
-All subject-specific numbers live in a single TOML file — the Python code
-never needs to change when you reuse the tool for a different semester or
-a different subject entirely.
+Version 0.0.1 supports four separate applications to replace the previous Excel portfolio spreadsheet. All unit-specific details live in a single TOML file.
+Two applications support a graphical interface to 1) examine the Portfolio Rubric; and 2) provide an interactive calculator to play with current and projected
+results. The other two applications are used by academic staff to 1) develop the rubric TOML file; and 2) calculate and push results back to Canvas.
 
 ---
 
@@ -26,11 +25,19 @@ a Python Virtual Environment.
 
 | Required Package | Reason                                                                   |
 |------------------|--------------------------------------------------------------------------|
+| `canvasresults`  | Interact with Canvas to download/upload results                          |
+| `nicegui`        | Framework to provide cross-platform graphical user interface             |
+| `openpyxl`       | Generation of Excel Spreadsheets                                         |
 | `pydantic`       | Validation of generated models and classes                               |
+| `pywebview`      | Allow local application for GUI                                          |
 | `rich`           | Manage *pretty* output and display                                       |
 | `textual`        | User Interactive application to browse the Portfolio Configuration files |
-| `canvasapi`      | Interact with Canvas to download/upload results                          |
-| `openpyxl`       | Generation of Excel Spreadsheets                                         |
+
+
+More detailed installation instructions available at the Project Wiki:
+ - [Python Requirements](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Python-Requirements)
+ - [Creating a Virtual Environment](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Creating-a-Virtual-Environment)
+ - [Installing the Calculator](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Installing-the-Calculator)
 
 ---
 
@@ -41,9 +48,13 @@ process and interaction with Canvas
 
 ### Portfolio Configuration File
 
-You need one Portfolio Configuration file for each Unit
+To be created by the Unit Convenor and provided to other users.
 
-A template for this file structure can be downloaded from: <github address here>
+A template for this file can be downloaded from: https://github.com/jason-but/swinburne-portfolio-calculator/blob/master/portfolio_template.toml
+
+Detailed instructions for preparing and validating the file are at the Wiki:
+ - [Portfolio Rubric File](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Creating-the-Portfolio-Rubric-File)
+ - [Portfolio Configuration Validation](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Portfolio-Configuration-Validator)
 
 Once generated, this should be a public file that you can provide to students so that they can run the student Portfolio
 Calculator
@@ -52,6 +63,8 @@ Calculator
 
 Every user will need to generate their own Canvas Configuration file using a personal Canvas API Token. This file is 
 private and should **NOT** be made public
+
+Brief instructions for creating this file are below, more detailed instructions available at the Wiki: [Canvas API Token File](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Creating-the-Canvas-Configuration-File)
 
 1. Login to Canvas
 2. Click on **Account** at the top left of the page
@@ -63,7 +76,7 @@ private and should **NOT** be made public
 6. Click **Generate Token**
 7. The token will be displayed to screen. Copy and paste this into your Canvas Configuration file immediately. Once you leave this web page, Canvas will not allow you to view it again
 
-The token must be pasted into your Canvas Configuration file, a template for this file structure can be downloaded from: <girhub address here
+The token must be pasted into your Canvas Configuration file, a template for this file structure can be downloaded from: https://github.com/jason-but/swinburne-portfolio-calculator/blob/master/canvas_template.toml
 
 The Token itself **MUST** be kept private. This token will allow any application or user to access all of your Canvas Shells and update change anything. Do **NOT** 
 provide this token to other people or students. Do not save this token in a shared directory
@@ -72,14 +85,99 @@ You may revoke your Token at any point via the **Account->Settings** page if it 
 
 ---
 
-## Validating the Portfolio Configuration and Browsing the Rubric
+## Student and Staff Applications
 
-The `portfolio_chkconfig` application can be used to both validate your configuration settings and to browse the Portfolio rubric
+### Portfolio Rubric Viewer
 
-The usage for this command is shown below
+Brief instructions follow, more detailed instructions at the Wiki: [Portfolio Rubric Viewer](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Portfolio-Rubric-Viewer)
+
+The **Portfolio Rubric Viewer** is one of the four applications installed by this package. It is intended to be executed by all users (students or staff) to:
+ - Display information about the portfolio configuration file provided by the Unit Convenor
+ - Display the rubric settings and requirements to achieve each grade
+ - Display grade calculation information
+
+The application name is `portfolio_rubric`. Executing the command with the `-h` or `--help` parameters will print usage to the screen. The output is shown below.
 
 ```
-portfolio_chkconfig -h
+$ portfolio_rubric -h
+usage: portfolio_rubric [-h] [-V] portfolio_config
+
+Portfolio Rubric Viewer - Graphical tool to view the Portfolio Rubric, rules, and calculation process. The configuration file is validated on startup. If valid, the configuration is displayed in a tabbed interface, otherwise the validation errors are displayed.
+
+Portfolio configuration:
+  portfolio_config  Path to the Portfolio TOML Configuration file
+
+Extra functionality:
+  -h, --help        Show this help message and exit
+  -V, --version     show program's version number and exit
+
+Part of the swinburne_portfolio_calculator package (v0.0.1)
+```
+
+Notes:
+ - The Portfolio TOML Configuration file will be provided by the Unit Convenor and will typically be available for download on Canvas.
+
+---
+
+### Portfolio Calculator
+
+Brief instructions follow, more detailed instructions at the Wiki: [Portfolio Calculator](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Portfolio-Calculator)
+
+The **Portfolio Calculator** is one of the four applications installed by this package. It is intended to be executed by all users (students or staff) to:
+
+ - Display current assessment grades
+ - Calculate the current Portfolio Grade
+ - Calculate a grade where all unsubmitted assessments either achieve the minimum passing grade or the maximum grade
+ - Allow users to select grades for unsubmitted assessments to see the impact on the final grade
+
+The application name is `portfolio_calculator`. Executing the command with the `-h` or `--help` parameters will print usage to the screen. The output is shown below.
+
+```
+$ portfolio_calculator -h
+usage: portfolio_calculator [-s ID [ID ...]] [-c CLASS [CLASS ...]] [-h] [-v] [-V] portfolio_config canvasapi_config
+
+Portfolio Explorer - Interactive NiceGUI tool to view current Portfolio results and explore possible outcomes for unsubmitted assessments When run by a staff member, all (filtered) students in the unit can be selected. When run by a student, only their own results are available.
+
+Portfolio configuration:
+  portfolio_config      Path to the Portfolio TOML Configuration file
+  canvasapi_config      Path to the TOML Configuration file containing your Canvas API Token
+
+Canvas:
+  -s, --filter-students ID [ID ...]
+                        Only select specified students
+  -c, --filter-classes CLASS [CLASS ...]
+                        Only select students where CLASS is part of the Section Name (NOTE: If --filter-students) is also specified will select students that meet both conditions
+
+Extra functionality:
+  -h, --help            Show this help message and exit
+  -v, --verbose         Verbose mode. Causes portfolio_calculator to print debugging messages while running. Multiple -v options increase the verbosity. The maximum is 2.
+  -V, --version         show program's version number and exit
+
+Part of the swinburne_portfolio_calculator package (v0.0.1)
+```
+
+Notes:
+ - The Portfolio TOML Configuration file will be provided by the Unit Convenor and will typically be available for download on Canvas.
+ - The Canvas Token TOML Configuration is self-generated by the user.
+ - The `-c` and `-s` options do nothing for student users
+
+---
+
+### Portfolio Configuration Validator
+
+Brief instructions follow, more detailed instructions at the Wiki: [Portfolio Configuration Validator](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Portfolio-Configuration-Validator)
+
+The **Portfolio Configuration Validator** is one of the four applications installed by this package. It is intended to be used by the **Unit Convenor** to
+develop and test the Portfolio Rubric File prior to providing it to students and other staff.
+
+This application is a more complex version and less user friendly version of the Portfolio Rubric Viewer. It is intended to be used to prepare and debug
+problems in the Portfolio Rubric File. While students and other staff can use this application, it will **NOT** provide any more insightful information that the
+other - more useful - programs provide.
+
+The application name is `portfolio_chkconfig`. Executing the command with the `-h` or `--help` parameters will print usage to the screen. The output is shown below.
+
+```
+$ portfolio_chkconfig -h
 usage: portfolio_chkconfig [-c CANVASAPI_CONFIG] [-n] [-h] [-v] [-V] portfolio_config
 
 Check and validate a Portfolio TOML Configuration file. Once the format and contents of the file are validated, an interactive interface is provided to allow inspection of the Portfolio parameters and calculation process
@@ -102,45 +200,12 @@ Extra functionality:
 Part of the swinburne_portfolio_calculator package (v0.0.1)
 ```
 
-The following examples assume that your Portfolio configuration file is called (``abc12345.toml``) and your Canvas Configuration file is called (``canvas.toml``)
-
-### Validating the Portfolio Configuration file structure
-
-Execute:
-
-```bash
-portfolio_chkconfig abc12345.toml -n
-```
-
-The configuration will be loaded and validated for structure and format. If there is an error in the file contents, the program will terminate and the reason for 
-failure will be printed to screen
-
-### Validating the Portfolio Configuration for Accessing Canvas
-
-Execute:
-
-```bash
-portfolio_chkconfig abc12345.toml -c canvas.toml -n
-```
-
-After loading and validating the Portfolio Configuration file for structure, the application will use your Canvas API Token to access Canvas and verify that the
-Canvas Shell is properly configured to match the Portfolio Configuration. If there is are any errors in the Canvas setup, the program will terminate and the 
-reason for failure will be printed to screen
-
-### Browse the Portfolio Rubric
-
-Execute:
-
-```bash
-portfolio_chkconfig abc12345.toml
-```
-
-After loading and validating the Portfolio Configuration file for structure, the application will launch a User Interactive terminal program allowing you to
-browse the Rubric and see how results will be calculated
+Notes:
+ - Should be used in conjunction with the instructions at the Wiki:[Portfolio Configuration Validator](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Portfolio-Configuration-Validator)
 
 ---
 
-## Running the Calculator
+### Portfolio Resulting
 
 The Calculator is handled by the `portfolio_results` application which has a number of command line parameters as can be seen from the usage for the application
 below.
