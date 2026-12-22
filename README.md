@@ -207,11 +207,21 @@ Notes:
 
 ### Portfolio Resulting
 
-The Calculator is handled by the `portfolio_results` application which has a number of command line parameters as can be seen from the usage for the application
-below.
+Brief instructions follow, more detailed instructions at the Wiki: [Portfolio Resulting](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Portfolio-Resulting)
 
-```
-portfolio_results -h
+The **Portfolio Results Tool** is one of the four applications installed by this package. It is intended to be used by **Teaching Staff** to get final results and result details for all students in the Unit or within a nominated class. The program will download all assessments, calculate final Portfolio **Base** and **Bonus Marks**, and optionally:
+ - Generate a spreadsheet with results
+ - Upload calculated results back to Canvas
+
+Students may use application however their access/functionality is limited to only create a spreadsheet with their own results.
+
+The **Portfolio Calculator** is more useful in that it allows experimenting with the impact of different results for unsubmitted assessments. This tool only
+calculates the final result.
+
+The application name is `portfolio_results`. Executing the command with the `-h` or `--help` parameters will print usage to the screen. The output is shown below.
+
+```bash
+$ portfolio_results -h
 usage: portfolio_results [-s ID [ID ...]] [-c CLASS [CLASS ...]] [-o] [-x PATH [FILENAME ...]] [-u] [-h] [-v] [-V] portfolio_config canvasapi_config
 
 Portfolio Calculator - description placeholder
@@ -254,7 +264,9 @@ When running the application, the main parameters you are likely to use are:
 
 **NOTE: The `-u` option is currently not functional**
 
-### Common Examples
+Details on the format of the generated spreadsheet at the Wiki: [Portfolio Resulting](https://github.com/jason-but/swinburne-portfolio-calculator/wiki/Portfolio-Resulting)
+
+#### Common Examples
 
 Lab supervisor to download spreadsheet for students in **Lab 1-2** for review of their class progress and save it as filename `lab2.xlsx` in the current directory.
 
@@ -276,26 +288,11 @@ current directory **AND** to upload calculated results to Canvas.
  portfolio_results abc12345 canvas.toml -x . -u
  ```
 
-Debugging strange result for a known student (ID:123456789) to determine how the calculator arrived at their grade.
-
-```bash
- portfolio_results abc12345 canvas.toml -s 123456789 -vv
- ```
-
----
-
-## Excel Spreadsheet Format
-
-TBA
-
 ---
 
 ## Future Work
 
 This is not the final version of the program, edits still required:
 
-1) Support for Special Cases (as used in TNE20002) in the Calculator, both for parsing the Portfolio Configuration file AND calculating the result
-2) Support for uploading calculated results back to Canvas
-3) Student GUI tool to be able to run the calculator 1) against their current results; 2) with speculative *what-if* questions for unsubmitted assessments; and 3)
-   inclusion of calculation of results achievable if they complete the **Bare Minimum** tasks to **Pass** and the **Maximum Possible** results for all remaining tasks 
-4) Staff GUI tool to provide similar view to student tool but with addition of student selector to browse multiple students
+1) Support for uploading calculated results back to Canvas
+2) Student testing of the `portfolio_calculator` tool 
