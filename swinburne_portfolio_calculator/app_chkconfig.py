@@ -10,11 +10,12 @@ import rich.console
 import rich.table
 import rich.live
 
+from canvasresults import CanvasResults
+
 from .portfoliolog import PortfolioLog
-from .rich import SectionRule, AppStatus, SwinburnePanel, run_portfolio_viewer_app
+from .apptui import SectionRule, AppStatus, SwinburnePanel, run_portfolio_viewer_app
 from .configs import PortfolioConfig, CanvasAPIConfig
 from .portfoliocalcargparser import PortfolioCalcArgParser
-from .canvasmanager import CanvasManager
 
 
 def _panel_table(config_file: pathlib.Path) -> rich.table.Table:
@@ -44,6 +45,7 @@ def main():
 
         # Configure logging level
         logger.set_level(args.log_level)
+        logging.getLogger('canvasresults').setLevel(args.log_level)
 
         # Create and print the SwinburnePanel
         console.print(SwinburnePanel(_panel_table(args.portfolio_config)))
@@ -61,24 +63,25 @@ def main():
             canvas_token = CanvasAPIConfig.from_file(args.canvasapi_config).canvas_token
             console.print(f' ✅ {args.canvasapi_config.name}: Canvas Token configuration validated')
 
-            canvas = CanvasManager(canvas_url=str(portfolio.canvas.base_url), token=canvas_token)
+            canvas = CanvasResults(canvas_url=str(portfolio.canvas.base_url), token=canvas_token)
 
             status = AppStatus('Fetching Canvas Unit Details...')
             with rich.live.Live(status, console=console, refresh_per_second=10, transient=True):
                 # ── Select Unit ─────────────────────────────────────────────────────────────────
-                all_units = canvas.find_user_units(portfolio.unit.code)
+                for _ in canvas.find_courses(portfolio.unit.code): ...
 
                 logger.app_log.info(f'Selecting most recent offering of Unit')
-                canvas.select_unit(all_units[0])
+                canvas.set_course(canvas.courses[0])
 
-                console.print(f' 📚 Selected unit: {canvas.unit.name}')
+                console.print(f' 📚 Selected unit: {canvas.course.name}')
 
                 # ── Validate Unit Assessments ───────────────────────────────────────────────────
                 status.change_text('Validating Portfolio Assessments are in Canvas Shell...')
-                canvas.validate_portfolio_assessments(assessment_names=portfolio.assessments.keys(),
-                                                      base_assessment_name=portfolio.canvas.portfolio_base_assignment,
-                                                      bonus_assessment_name=portfolio.canvas.portfolio_bonus_assignment,
-                                                      freespin_assessment_name=portfolio.freespin.canvas_name if portfolio.freespin.enabled else None)
+                for _ in canvas.find_assignments(): ...
+                canvas.validate_assignments(assignment_names=list(portfolio.assessments.keys()) +
+                                                             ([portfolio.freespin.canvas_name] if portfolio.freespin.enabled else []) +
+                                                             [portfolio.canvas.portfolio_base_assignment, portfolio.canvas.portfolio_bonus_assignment]
+                                            )
 
                 if portfolio.freespin.enabled: console.print(f' ✅ Validated Free Spin Assessment ({portfolio.freespin.canvas_name})')
                 console.print(f' ✅ Validated all {len(portfolio.assessments)} Portfolio Assessments')

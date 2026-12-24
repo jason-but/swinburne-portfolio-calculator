@@ -5,27 +5,22 @@ import logging
 import pathlib
 import sys
 
-import argparse
-
 from pydantic import ValidationError
 
-import canvasapi
-import canvasapi.course
-from rich.console import Console
 from rich.progress import Progress
-from rich.prompt import PromptType, InvalidResponse
 
-from swinburne_portfolio_calculator import PortfolioConfig, AssessmentRubric, AssessmentResult, StudentResult
+from swinburne_portfolio_calculator import PortfolioConfig, AssessmentResult, StudentResult
 from .configs import CanvasAPIConfig
 
 import rich.console, rich.logging, rich.panel, rich.status, rich.spinner, rich.live
 import rich.prompt
 import rich.table
 
+from canvasresults import CanvasResults
+
 from .portfoliolog import PortfolioLog
-from .canvasmanager import CanvasManager
 from .calculator.studentresult import MarkType
-from .rich import SwinburnePanel, AppStatus, SectionRule, ListPrompt
+from .apptui import SwinburnePanel, AppStatus, SectionRule, ListPrompt
 from .portfoliocalcargparser import PortfolioCalcArgParser
 from .excelgenerator import ExcelGenerator
 
@@ -43,6 +38,11 @@ def _panel_table(config_file: pathlib.Path, output: str) -> rich.table.Table:
     return panel_table
 
 
+def _portfolio_grade(score: int | float | None) -> int | None:
+    """Convert raw Canvas grade into an integer grade as required by the Portfolio Calculator"""
+    return None if score is None else round(score)
+
+
 def main():
     # Create rich console and application logger
     console = rich.console.Console(stderr=True)
@@ -57,6 +57,7 @@ def main():
 
         # Configure logging level
         logger.set_level(args.log_level)
+        logging.getLogger('canvasresults').setLevel(args.log_level)
 
         console.print(SwinburnePanel(_panel_table(args.portfolio_config,
                                                   output=" and ".join(filter(None, ["Excel Spreadsheet" if args.excel_path else "", "Upload to Canvas" if args.upload_canvas else ""])) or "No output"
@@ -71,28 +72,34 @@ def main():
         canvas_token = CanvasAPIConfig.from_file(args.canvasapi_config).canvas_token
         console.print(f' ✅ {args.canvasapi_config.name}: Canvas Token configuration validated')
 
+        # Assignment names used for downloading results and uploading calculated Portfolio marks
+        download_names: list[str] = list(portfolio.assessments.keys()) + ([portfolio.freespin.canvas_name] if portfolio.freespin.enabled else [])
+        upload_names: list[str] = [portfolio.canvas.portfolio_base_assignment, portfolio.canvas.portfolio_bonus_assignment]
+
         # ── Step 2: Validate Canvas Unit ────────────────────────────────────────────────────
         console.print(SectionRule(f'🌏 Validating Canvas Unit'))
-        canvas = CanvasManager(canvas_url=str(portfolio.canvas.base_url), token=canvas_token)
+        canvas = CanvasResults(canvas_url=str(portfolio.canvas.base_url), token=canvas_token)
 
         # ── Step 2a: Select Unit ────────────────────────────────────────────────────────────
         with rich.live.Live(AppStatus('Fetching Canvas Unit Details...'), console=console, refresh_per_second=10, transient=True):
-            all_units = canvas.find_user_units(portfolio.unit.code)
+            # find_courses() yields progress and so needs to be called in a loop even if we are not updating
+            for _ in canvas.find_courses(portfolio.unit.code): ...
 
         if args.select_offering:
-            canvas.select_unit(ListPrompt.ask(prompt=f'Enter a number between [b]1[/b] and [b]{len(all_units)}[/b]', choices=all_units) if len(all_units) > 1 else all_units[0])
+            canvas.set_course(ListPrompt.ask(prompt=f'Enter a number between [b]1[/b] and [b]{len(canvas.courses)}[/b]', choices=canvas.courses) if len(canvas.courses) > 1 else canvas.courses[0])
         else:
             logger.app_log.info(f'Selecting most recent offering of Unit')
-            canvas.select_unit(all_units[0])
+            canvas.set_course(canvas.courses[0])
 
-        console.print(f' 📚 Selected unit: {canvas.unit.name}')
+        console.print(f' 📚 Selected unit: {canvas.course.name}')
 
         # ── Step 2b: Validate Unit Assessments ──────────────────────────────────────────────
         with rich.live.Live(AppStatus('Validating Portfolio Assessments are in Canvas Shell...'), console=console, refresh_per_second=10, transient=True) as live:
-            canvas.validate_portfolio_assessments(assessment_names=portfolio.assessments.keys(),
-                                                  base_assessment_name=portfolio.canvas.portfolio_base_assignment,
-                                                  bonus_assessment_name=portfolio.canvas.portfolio_bonus_assignment,
-                                                  freespin_assessment_name=portfolio.freespin.canvas_name if portfolio.freespin.enabled else None)
+            for _ in canvas.find_assignments(): ...
+            canvas.validate_assignments(assignment_names=list(portfolio.assessments.keys()) +
+                                                         ([portfolio.freespin.canvas_name] if portfolio.freespin.enabled else []) +
+                                                         [portfolio.canvas.portfolio_base_assignment, portfolio.canvas.portfolio_bonus_assignment]
+                                        )
 
             if portfolio.freespin.enabled: console.print(f' ✅ Validated Free Spin Assessment ({portfolio.freespin.canvas_name})')
             console.print(f' ✅ Validated all {len(portfolio.assessments)} Portfolio Assessments')
@@ -112,36 +119,33 @@ def main():
 
             # ── Step 3b: Download Portfolio Grades ──────────────────────────────────────────
             status.change_text(f'Downloading Student grades...')
-            if portfolio.freespin.enabled:
-                canvas.update_freespin_gradebook()
-                console.print(f' 🎁 {canvas.freespin_gradebook_str}')
 
-            task = progress.add_task(description=" 💯 Downloading Portfolio Gradebook", total=canvas.result_count)
-            for result in canvas.update_portfolio_gradebook():
-                progress.update(task, advance=result)
+            task = progress.add_task(description=" 💯 Downloading Portfolio Gradebook", total=1.0)
+            for result in canvas.download_gradebook(download_names):
+                progress.update(task, completed=result['percentage'])
 
             console.print(progress)
             progress.remove_task(task)
-            console.print(f' 💯 {canvas.portfolio_gradebook_str}')
+            console.print(f' 💯 {canvas.gradebook_str}')
 
         # ── Step 4: Calculating Portfolio Results ───────────────────────────────────────────
         console.print(SectionRule('📊 Calculating Portfolio Results'))
 
         gradebook: dict[str, StudentResult] = {}
-        for s1 in canvas.students:
+        for student_id, student in canvas.students.items():
             try:
-                gradebook[canvas.students[s1].sis_user_id] = StudentResult(name=canvas.students[s1].sortable_name,
-                                                                           student_id=canvas.students[s1].sis_user_id,
-                                                                           sid=canvas.students[s1].id,
-                                                                           freespin_config=portfolio.freespin,
-                                                                           grading=portfolio.grading,
-                                                                           freespin_used=canvas.freespin_gradebook[s1] if portfolio.freespin.enabled else False,
-                                                                           assessments=[AssessmentResult(rubric=assessment,
-                                                                                                         grade=canvas.portfolio_gradebook[s1][canvas_name],
-                                                                                                         labels=portfolio.grading.binary_assessment_labels
-                                                                                                         if len(assessment.base_eligibility) == 2 else portfolio.grading.assessment_grade_labels)
-                                                                                        for canvas_name, assessment in portfolio.assessments.items()]
-                                                                           )
+                student_grades = canvas.gradebook[student_id]
+                gradebook[student_id] = StudentResult(name=student.sortable_name,
+                                                      student_id=student_id,
+                                                      sid=student.id,
+                                                      freespin_config=portfolio.freespin,
+                                                      grading=portfolio.grading,
+                                                      freespin_used=bool(student_grades[portfolio.freespin.canvas_name]) if portfolio.freespin.enabled else False,
+                                                      assessments=[AssessmentResult(rubric=assessment,
+                                                                                    grade=_portfolio_grade(student_grades[canvas_name]),
+                                                                                    labels=portfolio.grading.binary_assessment_labels if len(assessment.base_eligibility) == 2 else portfolio.grading.assessment_grade_labels)
+                                                                   for canvas_name, assessment in portfolio.assessments.items()]
+                                                      )
             except (ValidationError, KeyError, TypeError) as e:
                 pass
 
@@ -159,13 +163,36 @@ def main():
         if args.excel_path:
             output_filename: pathlib.Path = args.excel_path[0] / (args.excel_path[1] if len(args.excel_path) > 1 else f'{portfolio.unit.code}_Portfolio.xlsx')
 
-            excel = ExcelGenerator(gradebook=gradebook, unit=portfolio.unit, canvas_name=canvas.unit.name, freespin=portfolio.freespin, grading=portfolio.grading, assessment_names=[a.display_name for a in portfolio.assessments.values()])
+            excel = ExcelGenerator(gradebook=gradebook, unit=portfolio.unit, canvas_name=canvas.course.name, freespin=portfolio.freespin, grading=portfolio.grading, assessment_names=[a.display_name for a in portfolio.assessments.values()])
             excel.generate(output_filename)
 
             console.print(f' 📈 Generated Excel Spreadsheet: {output_filename}')
 
         if args.upload_canvas:
             console.print(f' ❌ Uploading to Canvas not supported yet (📤)')
+            upload_data = {} #: dict[str, dict[str, CanvasUploadEntry]] = {}
+
+            for sis_id, student_result in gradebook.items():
+                upload_data[sis_id] = {
+                    portfolio.canvas.portfolio_base_assignment: {
+                        'result': student_result.base[MarkType.ACTUAL],
+                        'comment': f'Grades resulting in this base mark: {student_result.reason[MarkType.ACTUAL]}'
+                    },
+                    portfolio.canvas.portfolio_bonus_assignment: {
+                        'result': student_result.bonus[MarkType.ACTUAL],
+                    },
+                }
+
+            progress = rich.progress.Progress()
+            status = AppStatus('Uploading Portfolio Results to Canvas...')
+            # with rich.live.Live(rich.console.Group(progress, status), console=console, refresh_per_second=10, transient=True) as live:
+            #     task = progress.add_task(description=' 📤 Uploading Portfolio Results', total=2 * len(upload_data))
+            #
+            #     for increment in canvas.upload_gradebook(upload_data):
+            #         progress.update(task, advance=increment)
+
+            console.print(upload_data)
+            console.print(2 * len(upload_data))
 
         # ── Finished ────────────────────────────────────────────────────────────────────────
         console.print(SectionRule(''))
