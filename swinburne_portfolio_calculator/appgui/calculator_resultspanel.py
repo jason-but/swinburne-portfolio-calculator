@@ -12,6 +12,7 @@ from .. import AssessmentResult, StudentResult, MarkType
 
 # Import submodule HTML formatting functions
 from .text import text_presentation
+from .rubric_html import tip_highlight, tip_positive
 from .calculator_database import CalculatorDB
 from .calculator_styles import STYLE_SUBMITTED, STYLE_PROJECTED, EXPLORE_FAIL_CLASS, result_text_style
 
@@ -33,6 +34,11 @@ EXPLORE_TITLE = 'Explore'
 """Title of the fourth column, calculated from a separate StudentResult using the Explore selections"""
 GRID_COLUMNS = 'minmax(10rem, 2fr) repeat(4, minmax(6.5rem, 1fr))'
 """CSS grid template: a wide label column followed by the four result columns"""
+
+FREESPIN_TIP_HTML = (f'If the {tip_highlight("Free Spin")} is {tip_positive("still available")}, then the {tip_highlight("lowest score")} in '
+                     f'{tip_highlight("one")} {tip_positive("eligible")} {tip_highlight("assessment only")} (see the {tip_highlight("Portfolio Rubric")}) will '
+                     f'be {tip_highlight("excluded")} when calculating the {tip_highlight("Portfolio Base")} mark')
+"""Hover text of the (i) icon beside the Free Spin label (safe HTML, styled by ``.cfg-tip`` in ``assets/appgui.css``)"""
 
 
 class ResultsPanel:
@@ -127,7 +133,13 @@ class ResultsPanel:
             :param result: Result of the currently selected student
             """
             assert self._database.portfolio.freespin.display_name is not None
-            ui.label(self._database.portfolio.freespin.display_name)
+            assert self._database.portfolio.freespin.display_name is not None
+            # Free Spin label with a hover (i) icon explaining how the Free Spin is applied. The row keeps both in the first grid cell
+            with ui.row().classes('items-center gap-1 no-wrap'):
+                ui.label(self._database.portfolio.freespin.display_name)
+                with ui.icon('info', size='xs').classes('text-grey-6 cursor-help'):
+                    with ui.tooltip().classes('cfg-tip').props('max-width="24rem"'):
+                        ui.html(FREESPIN_TIP_HTML, sanitize=False)
             used_text = 'Used' if result.freespin_used else 'Available'
 
             # Set fixed value of all fixed columns
