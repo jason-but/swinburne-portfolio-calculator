@@ -76,12 +76,14 @@ class LoadingDialog:
             self._progress_bar.set_value(status.progress)
 
         # Add any NEW log messages (_steps_shown is count of previously displayed messages) to the log widget
-        for message in status.log[self._steps_shown:]:
+        new_messages: list[str] = status.log[self._steps_shown:]
+
+        for message in new_messages:
             with self._steps:
                 ui.label(message)
 
         # Update count of displayed log messages
-        self._steps_shown = len(status.log)
+        self._steps_shown += len(new_messages)
 
     def close(self) -> None:
         """
