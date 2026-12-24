@@ -1,5 +1,5 @@
 """
-Create and display the Legend ``portfolio_rubric`` application showing information about how to parse/read the GUI
+Create and display the Legend ``portfolio_calculator`` application showing information about how to parse/read the GUI
 """
 # Import System Libraries
 from nicegui import ui
