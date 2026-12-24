@@ -21,14 +21,14 @@ portfolio_bonus_assignment  = "Portfolio Bonus"                   # Canvas Asses
 
 # ── Grading configuration ──────────────────────────────────────────────────
 [grading]
-grade_bands              = [0, 50, 60, 70, 80]                   # Map base mark eligibility cap to allocated Base Mark (0=N(placeholder replaced by fail mark, 1=P, 2=C, 3=D)
-portfolio_grade_labels   = ["N", "P", "C", "D", "HD"]            # Labels for Summarising Portfolio Base marks
-assessment_grade_labels  = ["P", "C", "D", "HD", "HD+", "HD++"]  # Labels for Summarising Assessment Grades for Graded Assessments
-binary_assessment_labels = ["✖", "✔"]                          # Labels for Summarising Assessment Grades for Binary Assessments
-fail_mark_bands          = [0, 20, 25, 30, 35, 40, 45]           # Fail Mark bands, calculated fail mark is the highest band underneath calculated mark
-min_bonus_marks          = 0                                     # Minimum bonus marks allowed
-max_bonus_marks          = 10                                    # Maximum bonus marks allowed
-max_non_jump_bonus       = {1 = 4, 2 = 4, 3 = 4}                 # Maxim Bonus marks at each level if Threshold not exceeded
+grade_bands              = [0, 50, 60, 70, 80]                        # Map base mark eligibility cap to allocated Base Mark (0=N(placeholder replaced by fail mark, 1=P, 2=C, 3=D)
+portfolio_grade_labels   = ["N", "P", "C", "D", "HD"]                 # Labels for Summarising Portfolio Base marks
+assessment_grade_labels  = ["N", "P", "C", "D", "HD", "HD+", "HD++"]  # Labels for Summarising Assessment Grades for Graded Assessments
+binary_assessment_labels = ["✖", "✔"]                               # Labels for Summarising Assessment Grades for Binary Assessments
+fail_mark_bands          = [0, 20, 25, 30, 35, 40, 45]                # Fail Mark bands, calculated fail mark is the highest band underneath calculated mark
+min_bonus_marks          = 0                                          # Minimum bonus marks allowed
+max_bonus_marks          = 10                                         # Maximum bonus marks allowed
+max_non_jump_bonus       = {1 = 4, 2 = 4, 3 = 4}                      # Maxim Bonus marks at each level if Threshold not exceeded
 # Special Cases as Portfolio Calculator will not manage Bonus marks of 1 for D Portfolio with a simple HD for either the Project or Report
 special_cases            = {"DPort_HDRep" = {"base" = 70, "bonus" = 1}, "DPort_HDProj" = {"base" = 70, "bonus" = 1}}
 
@@ -162,6 +162,18 @@ enabled = false # TNE80013 Portfolio does NOT support a Free Spin
   3 = {0 = 0, 1 = 0}
   4 = {0 = 0, 1 = 0}
 
+  [assessments."Lab 10 - P"]
+  display_name     = "P-L10-P"
+  base_eligibility = {0 = 0, 1 = 4} # 0 results in fail, 1 allows HD
+  fail_points      = {0 = 0, 1 = 2} # 1 contributes 2 marks to failing grade
+  special_cases    = {"DPort_HDRep" = 1, "DPort_HDProj" = 1} # Must pass assessment to qualify for either special case
+  # NO Bonus Weights for Pass Binary Task for any Portfolio Level
+  [assessments."Lab 10 - P".bonus_weights]
+  1 = {0 = 0, 1 = 0}
+  2 = {0 = 0, 1 = 0}
+  3 = {0 = 0, 1 = 0}
+  4 = {0 = 0, 1 = 0}
+
   # ── Credit Lab Tasks ──────────────────────────────────────────────────────
   # Default eligibility = 1 (P) — not doing a credit task doesn't block P
   [assessments."Lab 2 - C"]
@@ -278,7 +290,7 @@ enabled = false # TNE80013 Portfolio does NOT support a Free Spin
 
   [assessments."C-LR-3"]
   display_name     = "C-LR3"
-  base_eligibility = {0 = 0, 1 = 1, 2 = 4, 3 = 4}  # 0(N) results in fail, 1(P) allows P max, 2(C) allows HD
+  base_eligibility = {0 = 0, 1 = 1, 2 = 2, 3 = 4}  # 0(N) results in fail, 1(P) allows P max, 2(C) allows HD
   fail_points      = {0 = 0, 1 = 2, 2 = 4, 3 = 5}  # Mark contribution to failing grade if result is N, P, C, or D
   special_cases    = {"DPort_HDRep" = 3, "DPort_HDProj" = 3} # Must score distinction to qualify for either special case
   # Bonus Weights for CCNA3 Assessment
