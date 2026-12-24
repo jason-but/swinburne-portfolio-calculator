@@ -7,7 +7,6 @@ from nicegui import ui
 # Import submodule HTML formatting functions
 from .common_widgets import quit_button, title_block
 from .calculator_legend import CalculatorLegend
-# from .explorer_models import LoadedData
 from .calculator_database import LoadedData, CalculatorDB
 from .calculator_resultspanel import ResultsPanel
 from .calculator_studentselect import StudentSelector
