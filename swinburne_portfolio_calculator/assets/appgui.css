@@ -22,6 +22,8 @@
    so failing Explore selections (class explore-fail) need explicit CSS to show the selected label in red */
 .explore-fail .q-field__native, .explore-fail .q-field__native span { color: var(--q-negative) !important; font-weight: bold; }
 .explore-fail .q-field__control:before { border-color: var(--q-negative); }
+/* Add a comma after each Base Mark reason chip except the last */
+.reason-item:not(:last-child)::after { content: ','; }
 
 /* ── Portfolio Rubric Viewer ────────────────────────────────────────────────────────────── */
 
