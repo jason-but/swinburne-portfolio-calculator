@@ -17,11 +17,13 @@ classifiers = [
 ]
 license = "MIT"
 license-files = ["LICEN[CS]E*"]
-dependencies = ["canvasapi", "openpyxl", "pydantic", "rich", "textual"]
+dependencies = ["canvasresults", "nicegui[native]", "openpyxl", "pydantic", "pywebview[qt]; sys_platform == 'linux'", "rich", "textual"]
 
 [project.scripts]
-portfolio_chkconfig = "swinburne_portfolio_calculator.chkconfig:main"
-portfolio_results = "swinburne_portfolio_calculator.results:main"
+portfolio_chkconfig = "swinburne_portfolio_calculator.app_chkconfig:main"
+portfolio_results = "swinburne_portfolio_calculator.app_results:main"
+portfolio_rubric = "swinburne_portfolio_calculator.app_rubric:main"
+portfolio_calculator = "swinburne_portfolio_calculator.app_calculator:main"
 
 [project.urls]
 Homepage = "https://github.com/jason-but/swinburne-portfolio-calculator"
@@ -32,4 +34,4 @@ where =   ["."]
 include = ["swinburne_portfolio_calculator*"]
 
 [tool.setuptools.package-data]
-"swinburne_portfolio_calculator" = ["**/*.css"]
+"swinburne_portfolio_calculator" = ["**/*.css", "**/*.png", "**/*.ico"]
