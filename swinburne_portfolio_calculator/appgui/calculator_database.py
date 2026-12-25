@@ -42,6 +42,8 @@ class LoadedData:
     """Full Canvas course name, displayed as the page subtitle"""
     gradebook: dict[str, StudentResult]
     """Calculated Portfolio result for each student, keyed by Student ID"""
+    warnings: list[str] = field(default_factory=list)
+    """Non-fatal problems found while loading (eg. students whose result could not be calculated), displayed once the results are shown"""
 
 
 class CalculatorDB:

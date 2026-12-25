@@ -1,5 +1,5 @@
 """
-Create and display the ResultsPanel display for the currently selected student in the CalculatorDB instance for the ``portfolio_rubric`` application
+Create and display the ResultsPanel display for the currently selected student in the CalculatorDB instance for the ``portfolio_calculator`` application
 """
 # Import System Libraries
 from collections.abc import Callable
@@ -114,7 +114,7 @@ class ResultsPanel:
         Add a centred result cell to the current result grid
 
         :param text: Cell text. Symbols are forced to text presentation so they follow the text colour
-        :param style: CSS classes applied to the text (see :mod:`.explorer_styles`)
+        :param style: CSS classes applied to the text (see :mod:`.calculator_styles`)
         """
         ui.label(text_presentation(text)).classes(f'text-center {style}')
 
@@ -132,7 +132,6 @@ class ResultsPanel:
 
             :param result: Result of the currently selected student
             """
-            assert self._database.portfolio.freespin.display_name is not None
             assert self._database.portfolio.freespin.display_name is not None
             # Free Spin label with a hover (i) icon explaining how the Free Spin is applied. The row keeps both in the first grid cell
             with ui.row().classes('items-center gap-1 no-wrap'):

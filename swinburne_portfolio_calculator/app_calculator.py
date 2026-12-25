@@ -4,22 +4,26 @@ Portfolio Explorer - Interactive NiceGUI tool to view current Portfolio results 
 When run by a staff member, all (filtered) students in the unit can be selected. When run by a student, only their own results are available.
 """
 import argparse
-import logging
-import sys
+import functools
 
-import rich.console
 from pydantic import ValidationError
 
 from canvasresults import CanvasResults
 from swinburne_portfolio_calculator import PortfolioConfig, AssessmentResult, StudentResult
 
-from .appgui import LoadedData, LoadStatus, run_explorer
+from .appgui import run_native_app, CalculatorApp, LoadedData, LoadStatus
 from .configs import CanvasAPIConfig
-from .portfoliolog import PortfolioLog
 from .portfoliocalcargparser import PortfolioCalcArgParser
 
 
-def canvas_score_to_grade(score: int | float | None) -> int | None:
+APP_TITLE = 'Swinburne Portfolio Calculator'
+"""Application title - displayed on the title bar and in the title block"""
+WINDOW_WIDTH = 1150
+WINDOW_HEIGHT = 850
+"""Initial window size - the height is adjusted to fit the content once the results are displayed"""
+
+
+def _portfolio_grade(score: int | float | None) -> int | None:
     """
     Convert a raw Canvas score into the integer grade required by the Portfolio Calculator
 
@@ -29,17 +33,16 @@ def canvas_score_to_grade(score: int | float | None) -> int | None:
     return None if score is None else round(score)
 
 
-def load_portfolio_results(args: argparse.Namespace, status: LoadStatus, logger: PortfolioLog) -> LoadedData:
+def load_portfolio_results(args: argparse.Namespace, status: LoadStatus) -> LoadedData:
     """
     Load the configuration, download all required results from Canvas and calculate a ``StudentResult`` for every selected student
 
     Blocking - call via ``run.io_bound()``. Progress is reported by updating ``status``. Students whose result cannot be calculated are
-    skipped with a warning.
+    skipped and reported in ``LoadedData.warnings``.
 
     :param args: Parsed command line arguments (``portfolio_config``, ``canvasapi_config``, ``filter_students``, ``filter_classes``)
     :param status: Progress information displayed by the loading dialog
-    :param logger: Application logger, used to report students whose result cannot be calculated
-    :return: Portfolio configuration, Canvas course name and the calculated result of each student
+    :return: Portfolio configuration, Canvas course name, the calculated result of each student and any warnings
     :raises pydantic.ValidationError: If a configuration file is not valid
     :raises OSError: If a configuration file cannot be read
     :raises IndexError: If no Canvas course matches the unit code
@@ -81,6 +84,7 @@ def load_portfolio_results(args: argparse.Namespace, status: LoadStatus, logger:
 
     status.text = 'Calculating Portfolio results...'
     gradebook: dict[str, StudentResult] = {}
+    warnings: list[str] = []
     for student_id, student in canvas.students.items():
         try:
             student_grades = canvas.gradebook[student_id]
@@ -91,47 +95,27 @@ def load_portfolio_results(args: argparse.Namespace, status: LoadStatus, logger:
                                                   grading=portfolio.grading,
                                                   freespin_used=bool(student_grades[portfolio.freespin.canvas_name]) if portfolio.freespin.enabled else False,
                                                   assessments=[AssessmentResult(rubric=assessment,
-                                                                                grade=canvas_score_to_grade(student_grades[canvas_name]),
+                                                                                grade=_portfolio_grade(student_grades[canvas_name]),
                                                                                 labels=portfolio.grading.binary_assessment_labels if len(assessment.base_eligibility) == 2 else portfolio.grading.assessment_grade_labels)
                                                                for canvas_name, assessment in portfolio.assessments.items()]
                                                   )
         except (ValidationError, KeyError, TypeError) as e:
-            logger.app_log.warning(f'Unable to calculate Portfolio result for {student_id}: {e}')
+            warnings.append(f'Unable to calculate Portfolio result for {student_id}: {e}')
 
     if not gradebook:
         raise RuntimeError('No student results could be calculated')
-    return LoadedData(portfolio=portfolio, course_name=canvas.course.name, gradebook=gradebook)
+    return LoadedData(portfolio=portfolio, course_name=canvas.course.name, gradebook=gradebook, warnings=warnings)
 
 
 def main() -> None:
     """
-    Entry point of the installed ``explorer`` script: parse the command line, configure logging and run the Portfolio Explorer
+    Entry point of the installed ``explorer`` script: parse the command line and run the Portfolio Explorer
 
-    Exits with status 1 if the command line cannot be parsed or logging cannot be configured.
+    Configuration and Canvas errors are not fatal; they are displayed in the application window instead of the results.
     """
-    console = rich.console.Console(stderr=True)
-    logger = PortfolioLog(console=console, app_log=logging.getLogger('portfolio_explorer'))
+    args = PortfolioCalcArgParser(description=__doc__, arglist=['Portfolio configuration:portfolio_config', 'Portfolio configuration:canvasapi_config',
+                                                                'Canvas:filter_students', 'Canvas:filter_classes',
+                                                                'Extra functionality:help', 'Extra functionality:version']).parse_args()
 
-    try:
-        args = PortfolioCalcArgParser(description=__doc__, arglist=['Portfolio configuration:portfolio_config', 'Portfolio configuration:canvasapi_config',
-                                                                    'Canvas:filter_students', 'Canvas:filter_classes',
-                                                                    'Extra functionality:help', 'Extra functionality:verbose', 'Extra functionality:version']).parse_args()
-        logger.set_level(args.log_level)
-        logging.getLogger('canvasresults').setLevel(args.log_level)
-    except Exception as e:
-        logger.app_log.error(e)
-        sys.exit(1)
-
-    def report_load_error(error: Exception) -> None:
-        """
-        Log a failure to load the Portfolio results, including the traceback when debug logging is enabled
-
-        Must be called from within the ``except`` block handling ``error`` so the traceback is available.
-
-        :param error: Exception raised while loading the results
-        """
-        if logger.app_log.isEnabledFor(logging.DEBUG):
-            console.print_exception()
-        logger.app_log.error(error)
-
-    run_explorer(load_data=lambda status: load_portfolio_results(args, status, logger), report_error=report_load_error, logger=logger.app_log)
+    calculator = CalculatorApp(title=APP_TITLE, window_width=WINDOW_WIDTH, load_data=functools.partial(load_portfolio_results, args))
+    run_native_app(root=calculator.build_page, title=APP_TITLE, window_size=(WINDOW_WIDTH, WINDOW_HEIGHT))

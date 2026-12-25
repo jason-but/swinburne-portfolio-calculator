@@ -42,4 +42,3 @@ def main() -> None:
         configuration = ex
 
     run_native_app(root=rubric_gui, title=APP_TITLE, window_size=(WINDOW_WIDTH, WINDOW_HEIGHT))
-

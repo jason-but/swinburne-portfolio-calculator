@@ -9,7 +9,7 @@ from .calculator_styles import STYLE_MISSING, STYLE_PROJECTED, STYLE_SUBMITTED
 
 
 class CalculatorLegend:
-    """User Interface showing all student details with a searchable name selector when more than one student is available"""
+    """User display containing information about how to read formatting in the application"""
 
     def __init__(self) -> None:
         """
